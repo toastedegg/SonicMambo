@@ -181,7 +181,9 @@ export function openGuitarScore(xml: string, fallback = 'Imported riff') {
                     ? 'slide'
                     : first(el, 'hammer-on')?.getAttribute('type') === 'stop'
                       ? 'hammer'
-                      : undefined;
+                      : value(el, 'other-technical') === 'vibrato'
+                        ? 'vibrato'
+                        : undefined;
               notes.push({
                 id: 'n' + notes.length,
                 ...pos,

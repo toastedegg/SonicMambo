@@ -6,11 +6,8 @@ import { asioBridgeClient } from '../audio/asioBridgeClient';
 // A dry-input scope. Never use the lesson mix or infer a waveform from pitch.
 export function GuitarScope() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const {
-    subscribeRawAudio,
-    setRawCaptureEnabled,
-    asioStatus: { asioConnected },
-  } = useAudioEngineControl();
+  const { subscribeRawAudio, setRawCaptureEnabled, inputRoute, asioStatus } = useAudioEngineControl();
+  const asioConnected = inputRoute === 'interface' && asioStatus.asioConnected;
   useEffect(() => {
     const element = canvas.current!;
     const ctx = element.getContext('2d');

@@ -16,7 +16,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
     private const int BytesPerSample = sizeof(short);
     private const int BlockAlign = Channels * BytesPerSample;
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct WAVEOUTCAPSW
     {
         public ushort wMid;
@@ -58,7 +58,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
     private static extern uint waveOutGetNumDevs();
 
     [DllImport("winmm.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
-    private static extern uint waveOutGetDevCapsW(nuint uDeviceID, out WAVEOUTCAPSW pwoc, uint cbwoc);
+    private static extern uint waveOutGetDevCapsW(nuint uDeviceID, WAVEOUTCAPSW* pwoc, uint cbwoc);
 
     [DllImport("winmm.dll", ExactSpelling = true)]
     private static extern uint waveOutOpen(
@@ -113,7 +113,9 @@ internal sealed unsafe class MonitorMirror : IDisposable
         uint capsSize = (uint)sizeof(WAVEOUTCAPSW);
         for (uint i = 0; i < count; i++)
         {
-            if (waveOutGetDevCapsW(i, out var caps, capsSize) == MMSYSERR_NOERROR)
+            // Pass the UTF-16 fixed buffer directly. ANSI marshaling truncates endpoint names.
+            WAVEOUTCAPSW caps = default;
+            if (waveOutGetDevCapsW(i, &caps, capsSize) == MMSYSERR_NOERROR)
             {
                 names[i] = ReadFixedString(caps.szPname, MaxNameLength);
             }

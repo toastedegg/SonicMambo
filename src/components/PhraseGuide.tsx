@@ -1,7 +1,6 @@
 import { midiToNoteLabel, noteLabelToMidi } from '../utils/noteFromFrequency';
 import { useMemo } from 'react';
 import type { GuitarCourse } from '../data/guitarCourses';
-import { lead, soloCourse } from '../data/leadCourse';
 import type { View } from '../audio/earSession';
 import type { Region } from './SpectraPanels';
 import { sequence, passage } from '../utils/phraseCoach';
@@ -41,8 +40,7 @@ export function PhraseGuide({
   const firstNote = notes[0];
   if (!firstNote) return null;
   const bend = firstNote.tech === 'half-bend';
-  const highRun = course === soloCourse || course === lead[0] || course === lead[2];
-  const modeName = highRun ? 'E Dorian' : course === lead[1] ? 'E minor pentatonic' : '';
+  const modeName = course.keySignature;
   const start =
     (bend ? pitch(midiToNoteLabel(noteLabelToMidi(firstNote.label)! - 1)!) + ' ↗ ' : '') +
     pitch(firstNote.label);

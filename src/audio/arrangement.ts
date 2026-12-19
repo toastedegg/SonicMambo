@@ -6,7 +6,6 @@ export type Channel = 'lead' | 'drums' | 'bass' | 'rhythm' | 'cue';
 export interface BandMix extends Record<Channel, number> {
   tone: 'drive' | 'clean';
   groove: GrooveStyleId;
-  native: boolean;
 }
 export function initialMix(groove: GrooveStyleId): BandMix {
   return {
@@ -15,7 +14,6 @@ export function initialMix(groove: GrooveStyleId): BandMix {
     rhythm: 0.48,
     drums: 0.8,
     cue: 0.85,
-    native: false,
     groove,
     tone: groove === 'country-train' || groove === 'soul-rock' ? 'clean' : 'drive',
   };
@@ -31,6 +29,7 @@ export interface Hit {
   level: number;
   tech?: string;
   approach?: number;
+  take?: 'picked' | 'soft';
 }
 
 // All times are quarter-note beats. The backing breathes around the melody;
@@ -48,6 +47,12 @@ export function grooveBeat(style: GrooveStyleId, chord: string, beat: number, sp
       channel: 'drums',
       instrument: 'kit',
       key,
+      take:
+        (key === 42 && offset > 0) ||
+        (key === 36 && offset > 0) ||
+        ((key === 38 || key === 40) && level < 0.5)
+          ? 'soft'
+          : undefined,
       level: level * (space ? 0.82 : 1),
       at: beat + offset,
       length,
@@ -83,6 +88,7 @@ export function grooveBeat(style: GrooveStyleId, chord: string, beat: number, sp
     hits.push({
       channel: 'bass',
       instrument: 'bass',
+      take: rock ? 'picked' : undefined,
       key: root + walk,
       at: beat,
       length: train ? 0.84 : shuffle || rock ? 0.77 : 1.35,
@@ -129,6 +135,7 @@ export function leadLine(
     length: Math.min(beats + start - note.startBeat, note.durationBeats) * 0.91,
     level: (note.isAnchor ? 1 : note.beatInBar % 1 ? 0.77 : 0.9) * (note.tech === 'pull' ? 0.8 : 1),
     tech: note.tech,
+    take: tone === 'clean' && note.beatInBar % 1 ? 'soft' : undefined,
     approach:
       i && note.tech === 'slide'
         ? noteLabelToMidi(notes[i - 1].label)! - noteLabelToMidi(note.label)!

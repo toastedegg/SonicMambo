@@ -321,6 +321,21 @@ export class MpmPitchDetector implements PitchDetectorBackend {
     amps.fill(0);
     amps[1] = goertzelWindowedMagnitude(win, candidateHz, sampleRate);
 
+    // A very bright third partial may make MPM choose two or four of its
+    // periods instead of three. Require energy at the implied fundamental,
+    // not just a strong upper partial or proximity to the lesson target.
+    if (candidateHz >= 350) {
+      for (let periods = 2; periods <= 4; periods += 2) {
+        const partial = periods * candidateHz;
+        const fundamental = partial / 3;
+        if (fundamental > this.maxFrequency || partial >= sampleRate * 0.46) continue;
+        const overtone = goertzelWindowedMagnitude(win, partial, sampleRate);
+        if (overtone <= 5 * amps[1]) continue;
+        const base = goertzelWindowedMagnitude(win, fundamental, sampleRate);
+        if (base > 3 * amps[1] && base > 0.055 * overtone) return fundamental;
+      }
+    }
+
     let maxHarmonicAmp = amps[1];
     for (let mult = 2; mult <= 8; mult += 1) {
       const freq = candidateHz * mult;

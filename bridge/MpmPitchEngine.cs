@@ -275,6 +275,21 @@ public sealed class MpmPitchEngine
         // Harmonic octave guard (prevents subharmonic 1/2 drops and wound-string 2*f0 jumps)
         for (int i = 0; i < FrameSize; i++) _windowed[i] = frame[i] * _hann[i];
         float a1 = GoertzelMag(_windowed, candHz, sampleRate);
+        // If the third partial dominates, the first clear peak may span
+        // two or four of its periods. Verify the implied base independently.
+        if (candHz >= 350f)
+        {
+            for (int periods = 2; periods <= 4; periods += 2)
+            {
+                float partial = periods * candHz;
+                float fundamental = partial / 3f;
+                if (fundamental > MaxFreq || partial >= sampleRate * 0.46f) continue;
+                float overtone = GoertzelMag(_windowed, partial, sampleRate);
+                if (overtone <= 5f * a1) continue;
+                float strength = GoertzelMag(_windowed, fundamental, sampleRate);
+                if (strength > 3f * a1 && strength > 0.055f * overtone) return (fundamental, conf, rms);
+            }
+        }
         float a2 = GoertzelMag(_windowed, candHz * 2f, sampleRate);
         if (candHz * 2f <= MaxFreq && a2 > a1 * 2.8f)
         {

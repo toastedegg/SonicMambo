@@ -20,7 +20,7 @@ public sealed class BridgeWebSocketServer : IDisposable
 
     private TcpListener? _listener;
     private readonly CancellationTokenSource _cts = new();
-    private readonly ConcurrentDictionary<Guid, WebSocket> _clients = new();
+    private readonly ConcurrentDictionary<Guid, (WebSocket Socket, SemaphoreSlim Gate)> _clients = new();
     private readonly ConcurrentDictionary<Guid, byte> _scopeClients = new();
 
     public int ClientCount => _clients.Count;
@@ -55,13 +55,15 @@ public sealed class BridgeWebSocketServer : IDisposable
         if (_clients.IsEmpty) return;
         foreach (var kv in _clients)
         {
-            var ws = kv.Value;
+            var (ws, gate) = kv.Value;
             if (ws.State != WebSocketState.Open)
             {
                 _scopeClients.TryRemove(kv.Key, out _);
                 _clients.TryRemove(kv.Key, out _);
                 continue;
             }
+            // A slow status reply must never queue pitch data behind it.
+            if (!gate.Wait(0)) continue;
             try
             {
                 var packet = !scope.IsEmpty && _scopeClients.ContainsKey(kv.Key)
@@ -74,6 +76,7 @@ public sealed class BridgeWebSocketServer : IDisposable
                 _scopeClients.TryRemove(kv.Key, out _);
                 _clients.TryRemove(kv.Key, out _);
             }
+            finally { gate.Release(); }
         }
     }
 
@@ -83,17 +86,19 @@ public sealed class BridgeWebSocketServer : IDisposable
         var bytes = Encoding.UTF8.GetBytes(json);
         foreach (var kv in _clients)
         {
-            if (kv.Value.State == WebSocketState.Open)
+            if (kv.Value.Socket.State == WebSocketState.Open)
             {
+                await kv.Value.Gate.WaitAsync(_cts.Token);
                 try
                 {
-                    await kv.Value.SendAsync(bytes, WebSocketMessageType.Text, true, _cts.Token);
+                    await kv.Value.Socket.SendAsync(bytes, WebSocketMessageType.Text, true, _cts.Token);
                 }
                 catch
                 {
                     _scopeClients.TryRemove(kv.Key, out _);
                     _clients.TryRemove(kv.Key, out _);
                 }
+                finally { kv.Value.Gate.Release(); }
             }
         }
     }
@@ -229,12 +234,13 @@ public sealed class BridgeWebSocketServer : IDisposable
 
         using var ws = WebSocket.CreateFromStream(stream, isServer: true, subProtocol: null, keepAliveInterval: TimeSpan.FromSeconds(25));
         var id = Guid.NewGuid();
-        _clients[id] = ws;
+        var gate = new SemaphoreSlim(1, 1);
 
         try
         {
             var statusBytes = Encoding.UTF8.GetBytes(BuildStatusJson());
             await ws.SendAsync(statusBytes, WebSocketMessageType.Text, true, ct);
+            _clients[id] = (ws, gate);
 
             var recvBuf = new byte[8192];
             while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
@@ -289,6 +295,32 @@ public sealed class BridgeWebSocketServer : IDisposable
 
             switch (type)
             {
+                case "outputs":
+                {
+                    // Send names only to the local page which requested them.
+                    if (!allowScope || !_clients.TryGetValue(clientId, out var client)) break;
+                    string? error = null;
+                    string[] devices = [];
+                    try
+                    {
+                        devices = MonitorMirror.Devices();
+                        if (root.TryGetProperty("device", out var output))
+                        {
+                            if (output.ValueKind == JsonValueKind.Null) error = _asio.SetMirrorOutput(null);
+                            else if (output.TryGetInt32(out int device) && device >= -1 && device < devices.Length)
+                                error = _asio.SetMirrorOutput(device);
+                            else error = "Choose an available output.";
+                        }
+                    }
+                    catch { error = "Windows audio output unavailable."; }
+                    var bytes = JsonSerializer.SerializeToUtf8Bytes(new {
+                        type = "outputs", devices, active = _asio.ActiveMirrorDevice, error
+                    });
+                    await client.Gate.WaitAsync(_cts.Token);
+                    try { await client.Socket.SendAsync(bytes, WebSocketMessageType.Text, true, _cts.Token); }
+                    finally { client.Gate.Release(); }
+                    break;
+                }
                 case "scope":
                 {
                     if (!allowScope) break;

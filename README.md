@@ -4,22 +4,23 @@ An ear-training app for guitar with live pitch feedback, recorded instruments an
 
 ## Play by ear with Spectra
 
-Open **Course** for the learning path. Pick a stage and press **Start stage**, or select **Practice library**, **Bring a score** or **Guitar setup** on Home. A direct link to `/?view=roadmap` opens the path and `/?view=stage` opens practice.
+Home opens the course, practice library, import and guitar setup. **Course** opens a separate [six-island path](src/data/song.json) for 万能青年旅店《狗尿馆》. Choose an island or continue the first unfinished step. Use `/?view=roadmap` to open Course directly, `/?view=stage` to practice and `/?legacy=1` for the earlier interface.
 
-With guitar input on, each new phrase starts at your pace by default. The boxes show the opening position and the landing note. An up or down arrow asks you to play higher or lower. Tap the lit box or press H to hear that note. A check marks a match. A clock means the pitch was right but the attack was early or late. Turn off **Find each phrase at your pace** in practice settings to go directly to timed responses.
+Choose **Connect guitar** and enable input for feedback and saved progress. Headphones help keep the demonstration out of the microphone.
 
-Listen to the call and play it back in the space that follows. Choose **Connect guitar** for feedback. Headphones help keep the backing band out of your microphone. With input off, the band still trades phrases with you and leaves your playing ungraded.
+1. **Notes** plays a complete phrase. After two clicks, match the pitches at any speed. The first position and last note anchor the boxes. Arrows show which way to move after a miss. Tap the active box or press H to hear its note.
+2. **Groove** gives four count-in clicks. Start on the kick on beat one and keep time with the band. A clock in the box means the pitch was right but the attack was early or late.
+3. **Performance** joins the island's phrases and hides the boxes. Both timed steps require the first note on the downbeat and at least 80% of the notes on time. A perfect take earns gold.
 
-- Open the **song title** or **stage number** to see the course. Start with the whole high run, then the lower answer. The third stage joins the two. Choose any stage or resume the next one. Completed stages are saved in this browser with guitar input enabled.
-- **Build by ear** plays a complete phrase and leaves space to answer. Then it gives only the starting pitch. Two clicks cue the echo, four quick clicks cue a response after a count. The last round leaves the melody entirely to you. One unclear or mistimed attack in five or more notes can pass, and the history still records the miss. When the joined passage breaks down, the coach revisits the affected phrase before returning to the passage.
-- **Practice settings** lets you change the bar range and mode. **Find every note** waits for each pitch without a deadline. You can also repeat bars, play over the backing, or listen once. Space toggles playback when focus is outside controls. R replays a phrase and Escape pauses or closes the current dialog.
-- **Score** opens standard notation and guitar TAB. **By ear** returns to the listening view. Add `?legacy=1` to the app URL to use the earlier course interface.
-- Under **Sound**, change the groove, select a clean or overdriven guitar, and balance the band and cues. The browser first loads [64 local samples](public/band/LICENSE.txt) of guitar, bass and drums (1.6 MB). Another 44 guitar and drum takes load afterward (2.9 MB total). Missing samples use a fallback synth and show a warning. Native ASIO synthesis is an optional output when the bridge is connected.
-- Try **《狗尿馆》 → High run** at 76 BPM, then raise the tempo toward 86 BPM. The [lead studies](src/data/lead.musicxml) simplify the recording into single notes with suggested fingerings. The pickup and lower answer are approximate. The [two-part example](src/data/strings.musicxml) is available through the importer. The app checks pitch and timing. It does not grade chords or the exact shape of bends.
+**Score** opens notation and TAB on request. The course grades single pitches and their timing. For a half-step bend, it checks the destination pitch. It cannot judge exact fingerings, bend shape or chords. **Library** also offers independent practice with selectable bar ranges. Space toggles playback outside controls, R replays and Escape pauses or closes a dialog.
+
+The sampled band plays in the browser, including when a desktop interface is connected. **Sound** controls the groove, guitar tone and mix. The [sample bank](public/band/LICENSE.txt) loads 64 primary recordings first and 74 alternate or dynamic takes afterward, about 4 MB in total. If a required sample fails to load, retry playback. Optional takes can use the original recording for that key.
+
+See [Editing Sonic Mambo](EDITING.md) for music, illustrations, scoring and tests, and the [roadmap](ROADMAP.md) for planned features.
 
 ### Bring a score
 
-Select **Import MusicXML** from the library, choose a part, then select bars. Start with the [editable example](public/examples/afterglow.musicxml). Use uncompressed partwise MusicXML under 2 MB, complete 4/4 bars, a single melody per part, explicit rests, standard tuning and a steady tempo of 40–200 BPM. Expand repeats before export. Include string and fret numbers for specific fingerings. Imports are read in the browser.
+Select **Import score or course** from the library, choose a part, then select bars. Start with the [editable example](public/examples/afterglow.musicxml). Use uncompressed partwise MusicXML under 2 MB, complete 4/4 bars, a single melody per part, explicit rests, standard tuning and a steady tempo of 40–200 BPM. Expand repeats before export. Include string and fret numbers for specific fingerings. Imports are read in the browser.
 
 ### Optional reference recording
 
@@ -29,15 +30,20 @@ To hear the original beside a study, set `SONIC_LOCAL_RECORDING` in the reposito
 
 [Arrangement](src/audio/arrangement.ts) produces timed notes and drum hits. [SampleBand](src/audio/sampleBand.ts) renders them with Web Audio. [EarSession](src/audio/earSession.ts) coordinates listening, responses and replay. [PhraseCoach](src/utils/phraseCoach.ts) checks the performance independently of the interface. A future chord exercise could compare the sound of a strum with a specified chord and close alternatives. It would need polyphonic input analysis alongside the existing single-pitch detector.
 
-### Desktop monitoring
+### Guitar input and output
 
-Enable guitar input and **Amp monitor** with headphones connected. Detection and the live trace work with monitoring off. The scope reads the dry guitar input, independently of the practice band. Reduced motion disables the animated scope. The desktop trace requires the updated bridge and a loopback page. Restart an older bridge to pick up this change.
+Under **Connect guitar**, choose **Open Mic** for browser capture or **Audio Interface** for the Windows ASIO bridge. Enable guitar input, then turn on **Amp monitor** with headphones if you want to hear yourself. The scope and pitch detector work with monitoring off. Changing input methods disconnects the active capture and disables monitoring.
 
-By default the bridge sends audio to the first ASIO stereo pair. In Windows, you can also mirror that stereo mix, including the amp, to another device. Stop the existing bridge before starting a new one. Run `npm run bridge -- --list-outputs` to list numbered outputs. Run `npm run bridge -- --mirror-output 0` with the number you want, or use `-1` for the Windows default. To disable mirroring, start the bridge without the option. The mirrored device adds its own buffering and may sound later. Browser sample playback keeps using the browser output.
+- **Open Mic** needs browser permission on localhost or HTTPS. The input stays on the mic if the bridge comes online.
+- **Audio Interface** needs the bridge running on the same PC with an active ASIO driver. Focusrite is the reference interface. With the bridge offline, use **Download for Windows** if offered, extract the ZIP and open `sonicmambo-bridge.exe`. Choose the driver in **Devices, amp & tuner** if needed. A developer can run `npm run bridge` instead. Stop an older instance before starting the updated bridge.
+- **Playback output** selects the browser destination for the band, reference audio and browser monitoring where supported. Otherwise playback follows the system default.
+- **Second amp output** mirrors the desktop monitor to a Windows device such as a Jabra headset while keeping direct ASIO output active. This path adds buffering. Choose **Interface only** for the shortest monitor path. To hear both the band and guitar on one headset, choose it in both output selectors.
+
+On Windows with the .NET 9 SDK, run `npm run bridge:package` **before** building the web app to offer the Windows x64 download. The ZIP is generated locally and excluded from Git. The download link appears only when the server provides the archive.
 
 ## Artwork
 
-The iridescent pick uses a transparent WebP. A separate layer carries reflected light past the edges, responding to audio unless reduced motion is enabled. Run `node art/render-pick.mjs` with ffmpeg-static installed to regenerate it from the outline and material settings. No 3D engine runs in the page.
+The iridescent pick on Home uses a transparent WebP. A separate layer carries reflected light past the edges, responding to audio unless reduced motion is enabled. Run `node art/render-pick.mjs` with ffmpeg-static installed to regenerate it from the outline and material settings. No 3D engine runs in the page.
 
 ## Stack
 

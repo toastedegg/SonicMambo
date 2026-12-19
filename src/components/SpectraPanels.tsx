@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { parseSongBook, type SongBook } from '../importers/songBook';
+import { InputRoute } from './InputRoute';
+import { WindowsOutput, WebOutput } from './Outputs';
 import { GROOVE_STYLE_META } from '../audio/backingTrackEngine';
 import type { BandMix } from '../audio/arrangement';
 import type { Mode } from '../audio/earSession';
@@ -20,6 +23,7 @@ export type Region = { first: number; last: number; mode: Mode };
 type Score = ReturnType<typeof openGuitarScore>;
 
 interface Props {
+  importBook: (next: SongBook) => void;
   panel: Panel;
   hasRecording: boolean;
   clip: ClipChoice | null;
@@ -86,7 +90,7 @@ function Sheet({
   );
 }
 
-function Importer({ choose, save, imported }: Props) {
+function Importer({ choose, save, imported, importBook }: Props) {
   const [source, setSource] = useState(imported);
   const [part, setPart] = useState(0);
   const [error, setError] = useState('');
@@ -94,6 +98,11 @@ function Importer({ choose, save, imported }: Props) {
     setError('');
     setSource(null);
     try {
+      if (file && /\.json$/i.test(file.name)) {
+        if (file.size > 3 * 1024 * 1024) throw Error('Use a song file under 3 MB.');
+        importBook(parseSongBook(await file.text()));
+        return;
+      }
       if (file && file.size > MAX_SCORE_BYTES) throw Error('Use an uncompressed MusicXML file under 2 MB.');
       const xml = file ? await file.text() : await (await fetch('/examples/afterglow.musicxml')).text();
       setSource(openGuitarScore(xml, file?.name));
@@ -104,12 +113,14 @@ function Importer({ choose, save, imported }: Props) {
   }
   return (
     <div className="sp-options">
-      <p>Select a single-note guitar part. Your score stays in this tab.</p>
+      <p>
+        Choose a guitar part from MusicXML or load a course from JSON. Imported courses stay on this device.
+      </p>
       <label className="upload">
-        Open MusicXML
+        Open MusicXML or course JSON
         <input
           type="file"
-          accept=".xml,.musicxml"
+          accept=".xml,.musicxml,.json"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) void read(f);
@@ -233,7 +244,7 @@ function SourceButton({ index, volume }: { index: number; volume: number }) {
 
 function Sections({ course, region, select, find, hasRecording, volume, open }: Props) {
   const audio = useAudioEngineControl();
-  const soloPart = course === soloCourse ? 3 : lead.indexOf(course);
+  const soloPart = course === soloCourse ? lead.length : lead.indexOf(course);
   const [part, setPart] = useState(region);
   const [hunt, setHunt] = useState(find);
   const valid =
@@ -256,7 +267,7 @@ function Sections({ course, region, select, find, hasRecording, volume, open }: 
             Practice one note at a time. The suggested fingering and 76 BPM rhythm leave room to learn the
             line. The recording is about 86 BPM.
           </p>
-          {hasRecording && <SourceButton index={[3, 2, 4, 5][soloPart]} volume={volume} />}
+          {hasRecording && <SourceButton index={[3, 2, 4, 0, 1, 10, 9, 5][soloPart]} volume={volume} />}
           <a
             download="lead.musicxml"
             href={'data:application/xml;charset=utf-8,' + encodeURIComponent(leadXml)}
@@ -431,14 +442,14 @@ function CoursePath({
   hasRecording,
   demo,
 }: Props) {
-  const [{ cleared, next, finished }] = useState(stageProgress);
+  const [{ cleared, next }] = useState(stageProgress);
   const [active, setActive] = useState(currentStage ? currentStage - 1 : next);
   const item = stages[active];
   const imported = course.id.startsWith('xml-');
   return (
     <>
       <div className="course-tools">
-        <button onClick={() => open('import')}>＋ Import MusicXML</button>
+        <button onClick={() => open('import')}>＋ Import score or course</button>
         <button onClick={() => open('history')}>History</button>
       </div>
       <div className="course-layout">
@@ -483,11 +494,7 @@ function CoursePath({
               <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
                 <path fill="currentColor" d="M1 2Q1 0 3 1L13 7Q14.5 8 13 9L3 15Q1 16 1 14Z" />
               </svg>
-              {cleared[active] || finished
-                ? 'Replay stage'
-                : active === next && next > 0
-                  ? 'Continue'
-                  : 'Start stage'}
+              Choose phrase
             </button>
             {hasRecording && <SourceButton key={item.clip} index={item.clip} volume={volume} />}
           </div>
@@ -495,7 +502,13 @@ function CoursePath({
       </div>
       <div className="course-extras">
         {imported && <button onClick={() => open('section')}>{course.title} ↗</button>}
-        <button onClick={() => choose(lead[1])}>Lead pickup ↗</button>
+        {lead.map((part, i) =>
+          i !== 0 && i !== 2 ? (
+            <button key={part.id} onClick={() => choose(part)}>
+              {part.title} ↗
+            </button>
+          ) : null,
+        )}
         {hasRecording && <button onClick={() => open('recording')}>Recording ↗</button>}
         {!clip && (
           <>
@@ -528,10 +541,12 @@ const headings: Record<Panel, string> = {
 };
 
 function AmpMonitor() {
-  const { ampSettings, updateAmpSettings, isListening } = useAudioEngineControl();
-  if (!isListening) return null;
+  const { ampSettings, updateAmpSettings, isListening, asioStatus, inputRoute } = useAudioEngineControl();
+  if (!isListening) return <WebOutput />;
   return (
     <div className="amp-monitor">
+      <WebOutput />
+      {inputRoute === 'interface' && asioStatus.asioConnected && <WindowsOutput />}
       <label>
         Amp monitor
         <input
@@ -597,18 +612,16 @@ export function SpectraPanels(props: Props) {
               ))}
             </select>
           </label>
-          {!mix.native && (
-            <label>
-              Lead tone
-              <select
-                value={mix.tone}
-                onChange={(e) => update({ ...mix, tone: e.target.value as BandMix['tone'] })}
-              >
-                <option value="clean">Clean</option>
-                <option value="drive">Overdrive</option>
-              </select>
-            </label>
-          )}
+          <label>
+            Lead tone
+            <select
+              value={mix.tone}
+              onChange={(e) => update({ ...mix, tone: e.target.value as BandMix['tone'] })}
+            >
+              <option value="clean">Clean</option>
+              <option value="drive">Overdrive</option>
+            </select>
+          </label>
           {(['lead', 'drums', 'bass', 'rhythm', 'cue'] as const).map((key, i) => (
             <label key={key}>
               {['Lead', 'Drums', 'Bass', 'Rhythm guitar', 'Cues'][i]}
@@ -622,18 +635,8 @@ export function SpectraPanels(props: Props) {
               <output>{Math.round(mix[key] * 100)}</output>
             </label>
           ))}
-          {audio.asioStatus.asioConnected && (
-            <label>
-              Native ASIO output · synth
-              <input
-                type="checkbox"
-                checked={mix.native}
-                onChange={(e) => update({ ...mix, native: e.target.checked })}
-              />
-            </label>
-          )}
           <p>
-            Levels update on upcoming beats. Tone and groove change next round. Output changes pause playback.{' '}
+            Levels update on upcoming beats. Tone and groove change next round.{' '}
             <a href="/band/LICENSE.txt" target="_blank" rel="noreferrer">
               Sample credits
             </a>
@@ -643,37 +646,32 @@ export function SpectraPanels(props: Props) {
       )}
       {panel === 'input' && (
         <div className="sp-options">
-          <p>
-            {audio.isListening
-              ? 'Guitar input is on. Play a note to see your signal on the practice screen.'
-              : 'Use a microphone or a guitar interface. Wear headphones to keep the band out of the mic.'}
-          </p>
+          <InputRoute busy={waiting} />
           <AmpMonitor />
-          <button
-            className={audio.isListening ? '' : 'sp-primary'}
-            disabled={waiting}
-            onClick={async () => {
-              if (audio.isListening) {
-                if (audio.ampSettings.enabled) await audio.updateAmpSettings({ enabled: false });
-                audio.stop();
-                return;
-              }
-              setWaiting(true);
-              try {
-                await audio.start();
-              } finally {
-                setWaiting(false);
-              }
-            }}
-          >
-            {waiting ? 'Connecting…' : audio.isListening ? 'Disconnect input' : 'Enable guitar input'}
-          </button>
+          {(audio.inputRoute === 'mic' || audio.asioStatus.asioConnected) && (
+            <button
+              className={audio.isListening ? '' : 'sp-primary'}
+              disabled={waiting}
+              onClick={async () => {
+                if (audio.isListening) {
+                  if (audio.ampSettings.enabled) await audio.updateAmpSettings({ enabled: false });
+                  audio.stop();
+                  return;
+                }
+                setWaiting(true);
+                try {
+                  await audio.start();
+                } finally {
+                  setWaiting(false);
+                }
+              }}
+            >
+              {waiting ? 'Connecting…' : audio.isListening ? 'Disconnect input' : 'Enable guitar input'}
+            </button>
+          )}
           {audio.error && <p role="alert">{audio.error}</p>}
           <button onClick={() => open('setup')}>Devices, amp & tuner</button>
-          <p>
-            Hear the riff. After two clicks, answer with the band. A missed pitch plays back beside the
-            target. Four fast clicks cue a memory pass.
-          </p>
+          <p>In Notes, play at your pace after two clicks. In Groove, count four and come in on the kick.</p>
           <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
             {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
           </button>

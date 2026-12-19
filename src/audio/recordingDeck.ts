@@ -1,3 +1,4 @@
+import { registerOutput, releaseOutput } from './output';
 import type { View } from './earSession';
 
 export const clips = [
@@ -10,6 +11,8 @@ export const clips = [
   { name: 'Whole lead', from: 32.9, to: 55.1 },
   { name: 'Riff return', from: 55.1, to: 71.84 },
   { name: 'Full recording', from: 0, to: 116.8 },
+  { name: 'Turnaround', from: 41.39, to: 44.17 },
+  { name: 'Chromatic climb', from: 83.2, to: 88.8 },
 ];
 export type ClipMode = 'trade' | 'listen' | 'loop';
 export type ClipChoice = { index: number; mode: ClipMode };
@@ -62,6 +65,7 @@ export class RecordingDeck {
   }
   dispose() {
     this.stop();
+    releaseOutput(this.context);
     void this.context.close();
   }
   async play(choice: ClipChoice, volume: number, show: (next: View) => void) {
@@ -70,8 +74,9 @@ export class RecordingDeck {
     const { index, mode } = choice;
     const clip = clips[index];
     const ctx = this.context;
-    const [, buffer] = await Promise.all([
+    const [, , buffer] = await Promise.all([
       ctx.resume(),
+      registerOutput(ctx),
       (this.buffer ??= this.load().catch((err) => {
         this.buffer = undefined;
         throw err;

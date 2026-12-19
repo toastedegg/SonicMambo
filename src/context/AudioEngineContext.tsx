@@ -29,6 +29,8 @@ export interface AudioEngineControl {
   activeChannelIndex: number;
   ampSettings: AmpSettings;
   asioStatus: AsioBridgeStatus;
+  inputRoute: UseAudioEngineReturn['inputRoute'];
+  chooseRoute: UseAudioEngineReturn['chooseRoute'];
   error: string | null;
   detectionRef: React.MutableRefObject<DetectionSnapshot>;
   start: (overrideDeviceId?: string) => Promise<void>;
@@ -71,6 +73,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       activeChannelIndex: engine.activeChannelIndex,
       ampSettings: engine.ampSettings,
       asioStatus: engine.asioStatus,
+      inputRoute: engine.inputRoute,
+      chooseRoute: engine.chooseRoute,
       error: engine.error,
       detectionRef: engine.detectionRef,
       start: engine.start,
@@ -105,6 +109,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       engine.activeChannelIndex,
       engine.ampSettings,
       engine.asioStatus,
+      engine.inputRoute,
+      engine.chooseRoute,
       engine.error,
       engine.detectionRef,
       engine.start,

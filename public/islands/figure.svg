@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 100" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <title>Opening figure</title>
+  <defs>
+    <linearGradient id="enamel" x2=".9" y2=".65">
+      <stop stop-color="white"/>
+      <stop offset=".29" stop-color="#b5a1ff"/>
+      <stop offset=".8" stop-color="#7461b1"/>
+      <stop offset="1" stop-color="#282d68"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2="1" y2=".5">
+      <stop stop-color="#ffe0a8"/>
+      <stop offset=".35" stop-color="#ffffea"/>
+      <stop offset=".58" stop-color="#9afcff"/>
+      <stop offset="1" stop-color="#e5afff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="62" cy="73" rx="48" ry="14" fill="url(#enamel)"/>
+  <ellipse cx="62" cy="69" rx="48" ry="14" fill="#252438" stroke="url(#pearl)" stroke-width="2"/>
+  <ellipse cx="62" cy="68" rx="38" ry="8" fill="#0b0c20"/>
+  <g transform="translate(0 6) rotate(36 63 37)">
+    <path d="M65 47V7l4-5-6-10-8 2-1 12 4 5v36" fill="url(#pearl)"/>
+    <path fill="url(#enamel)" stroke="#fff" d="M57 31Q46 14 43 26Q48 40 37 47Q22 65 48 73Q78 83 82 57Q77 42 82 32Q79 24 72 33Q64 43 57 31Z"/>
+    <path d="M65 32Q75 45 66 50L48 55L54 42Z" fill="#fff4e8"/>
+    <path stroke="#282349" stroke-width="4.5" d="M51 58H68M54 49H65M61 9V40"/>
+    <circle cx="73" cy="58" r="2.4" fill="#313048"/>
+  </g>
+</svg>

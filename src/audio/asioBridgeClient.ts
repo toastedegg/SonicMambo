@@ -46,7 +46,22 @@ const DISCONNECTED_STATUS: AsioBridgeStatus = {
   error: null,
 };
 
+export interface WindowsOutputs {
+  devices: string[];
+  active: number | null;
+  error: string | null;
+}
 class AsioBridgeClient {
+  private outputs = new Set<(status: WindowsOutputs) => void>();
+  subscribeOutputs(listener: (status: WindowsOutputs) => void) {
+    this.outputs.add(listener);
+    return () => {
+      this.outputs.delete(listener);
+    };
+  }
+  queryOutputs(device?: number | null) {
+    this.sendJson({ type: 'outputs', device });
+  }
   private ws: WebSocket | null = null;
   private status: AsioBridgeStatus = { ...DISCONNECTED_STATUS };
   private scopeListeners = new Set<ScopeListener>();
@@ -160,6 +175,11 @@ class AsioBridgeClient {
           if (typeof ev.data === 'string') {
             try {
               const msg = JSON.parse(ev.data) as Partial<AsioBridgeStatus> & { type?: string };
+              if (msg.type === 'outputs') {
+                const response = msg as unknown as WindowsOutputs;
+                if (Array.isArray(response.devices)) this.outputs.forEach((listener) => listener(response));
+                return;
+              }
               if (msg.type === 'status') {
                 const next: AsioBridgeStatus = {
                   bridgeReachable: true,

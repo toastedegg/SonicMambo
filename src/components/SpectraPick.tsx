@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { GuitarScope } from './GuitarScope';
 
 function grain() {
   const c = document.createElement('canvas');
@@ -22,64 +21,15 @@ function grain() {
   return 'url("' + c.toDataURL() + '")';
 }
 
-type PickProps = { level?: () => number; connected?: boolean };
-
-export function SpectraPick({ level, connected }: PickProps) {
-  const animated = !!level;
-  const shell = useRef<HTMLDivElement>(null);
+export function SpectraPick() {
   const paper = useRef<HTMLDivElement>(null);
-  const signal = useRef(level);
-  signal.current = level;
-
   useEffect(() => {
     paper.current!.style.backgroundImage = grain();
   }, []);
-
-  useEffect(() => {
-    if (!animated) return;
-    const pick = shell.current!;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let raf = 0,
-      previous = 0,
-      amount = 0,
-      phase = 0;
-    function tick(time: number) {
-      if (time - previous > 30) {
-        previous = time;
-        const value = signal.current?.() ?? 0;
-        amount += (value - amount) * (value > amount ? 0.32 : 0.12);
-        if (amount > 0.001) {
-          phase += amount * 0.083;
-          pick.style.setProperty('--tilt', amount * 3 * Math.sin(phase) + 'deg');
-          pick.style.setProperty('--lift', -3.6 * amount + '%');
-          pick.style.setProperty('--sheen', String(0.1 + amount * 0.65));
-          pick.style.setProperty('--scatter', 3.0 * amount * Math.sin(phase * 0.74) + '%');
-          pick.style.setProperty('--reflection', 50 + 48 * Math.sin(phase * 0.74) + '%');
-        } else if (amount > 0) {
-          amount = 0;
-          pick.removeAttribute('style');
-        }
-      }
-      raf = requestAnimationFrame(tick);
-    }
-    function change() {
-      cancelAnimationFrame(raf);
-      pick.removeAttribute('style');
-      if (!motion.matches) raf = requestAnimationFrame(tick);
-    }
-    change();
-    motion.addEventListener('change', change);
-    return () => {
-      motion.removeEventListener('change', change);
-      cancelAnimationFrame(raf);
-    };
-  }, [animated]);
-
   return (
     <>
       <div className="field" aria-hidden="true">
-        {connected && <GuitarScope />}
-        <div className="pick-shell" ref={shell}>
+        <div className="pick-shell">
           <img width="1080" height="1200" src="/spectra-pick.webp" alt="" draggable="false" />
           <i className="prism" />
           <i className="reflection" />

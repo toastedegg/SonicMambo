@@ -1,5 +1,6 @@
 import type { GuitarCourse } from './guitarCourses';
 import { linkPhrases } from './linkPhrases';
+import data from './song.json';
 import leadXml from './lead.musicxml?raw';
 import { openGuitarScore } from '../importers/guitarScore';
 import { planStages } from '../utils/planStages';
@@ -13,8 +14,8 @@ export const lead = solo.names.map((name, i): GuitarCourse => {
     title: name,
     id: 'lead-' + i,
     order: i + 2,
+    keySignature: data.islands.find((island) => island.parts.includes(i))?.scale ?? song.keySignature,
     defaultGroove: 'hard-rock',
-    notes: song.notes.map((n, index) => (index === song.notes.length - 1 ? { ...n, tech: 'vibrato' } : n)),
   };
 });
 

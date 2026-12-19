@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 100" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <title>Final climb</title>
+  <defs>
+    <linearGradient id="enamel" x2=".9" y2=".65">
+      <stop stop-color="white"/>
+      <stop offset=".29" stop-color="#ffcf79"/>
+      <stop offset=".8" stop-color="#7461b1"/>
+      <stop offset="1" stop-color="#282d68"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2="1" y2=".5">
+      <stop stop-color="#ffe0a8"/>
+      <stop offset=".35" stop-color="#ffffea"/>
+      <stop offset=".58" stop-color="#9afcff"/>
+      <stop offset="1" stop-color="#e5afff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="62" cy="73" rx="48" ry="14" fill="url(#enamel)"/>
+  <ellipse cx="62" cy="69" rx="48" ry="14" fill="#252438" stroke="url(#pearl)" stroke-width="2"/>
+  <ellipse cx="62" cy="68" rx="38" ry="8" fill="#0b0c20"/>
+  <g transform="rotate(-27 62 42)">
+    <rect x="42" y="3" width="40" height="74" rx="5" fill="#222035" stroke="url(#enamel)" stroke-width="4"/>
+    <path d="M46 19h32M46 38h32M46 57h32M55 5v68M68 5v68" stroke="#9897bf" stroke-width="1.5"/>
+    <g fill="url(#pearl)" stroke="#fff">
+    <circle cx="49" cy="65" r="5"/>
+    <circle cx="61" cy="47" r="5"/>
+    <circle cx="74" cy="28" r="5"/>
+  </g>
+    <path d="M90 40V8l-7 9m7-9 7 9" stroke="#ffda95" stroke-width="4"/>
+  </g>
+</svg>

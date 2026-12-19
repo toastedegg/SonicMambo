@@ -1,0 +1,48 @@
+.route-picker {
+  display: grid;
+  gap: 14px;
+  color: #e3e1ed;
+  margin: 10px 0 18px;
+  max-width: 100%;
+}
+.route-picker [role='group'] {
+  padding: 4px;
+  background: #0d0d17;
+  border: 1px solid #a1a8e638;
+  border-radius: 32px;
+  display: flex;
+}
+.route-picker [role='group'] button {
+  flex: 1;
+  min-height: 40px;
+  padding: 3px;
+  border-radius: 32px;
+  justify-content: center;
+  text-align: center;
+  font-size: 14px;
+  color: #d0ccdf;
+}
+.route-picker [role='group'] button[aria-pressed='true'] {
+  color: #151629;
+  background: linear-gradient(124deg, #f8d7ea, #fff9e5, #b9efee, #c6b8f3);
+  font-weight: 700;
+}
+.route-picker p,
+.bridge-setup small {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  color: #c5c3d8;
+}
+.bridge-setup {
+  display: grid;
+  gap: 8px;
+}
+.bridge-setup a,
+.bridge-setup button {
+  color: #baefff;
+  line-height: 1.4;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { stages, stageProgress } from '../data/leadCourse';
+import { Islands, type MapProps } from './Islands';
+import { progress } from '../data/songPath';
 import { SpectraPick } from './SpectraPick';
 import type { Panel } from './SpectraPanels';
 import './pathHome.css';
@@ -20,19 +20,10 @@ type Props = {
   roadmap: boolean;
   navigate: (map: boolean) => void;
   open: (panel: Panel) => void;
-  start: (round: number) => void;
-};
+} & MapProps;
 
-export function PathHome({ connected, open, start, roadmap, navigate }: Props) {
-  const [{ cleared, next, finished }] = useState(stageProgress);
-  const [selected, select] = useState(next);
-  const step = stages[selected];
-  const count = cleared.filter(Boolean).length;
-  const action = cleared[selected]
-    ? 'Play again'
-    : selected === next && count > 0
-      ? 'Continue'
-      : 'Start stage';
+export function PathHome({ connected, open, roadmap, navigate, ...props }: Props) {
+  const { count, finished } = progress(props.islands);
   return (
     <div className="path-home">
       <header>
@@ -83,7 +74,7 @@ export function PathHome({ connected, open, start, roadmap, navigate }: Props) {
                 <path d="M12 15V3m-5 5 5-5 5 5M3 15v5h18v-5" />
               </svg>
               <span>
-                Bring a score<small>Import MusicXML</small>
+                Bring a score<small>MusicXML or course JSON</small>
               </span>
             </button>
             <button onClick={() => open('setup')}>
@@ -98,55 +89,7 @@ export function PathHome({ connected, open, start, roadmap, navigate }: Props) {
           </div>
         </div>
       ) : (
-        <div className="home-body">
-          <section className="home-road" aria-label="Learning path">
-            <h1>Learn by ear</h1>
-            <p>Listen to a phrase, echo it on guitar, then play it from memory.</p>
-            <div className="home-progress">
-              <span>Lead guitar</span>
-              <span>{finished ? 'Complete' : count + ' of ' + stages.length + ' complete'}</span>
-            </div>
-            <ol>
-              {stages.map((item, i) => (
-                <li key={item.id}>
-                  <button aria-pressed={i === selected} onClick={() => select(i)}>
-                    <span className="home-stop">{cleared[i] ? '✓' : String(i + 1).padStart(2, '0')}</span>
-                    <span>
-                      {item.name}
-                      <small>
-                        {cleared[i] ? 'Completed' : ['First phrase', 'Second phrase', 'Full passage'][i]}
-                      </small>
-                    </span>
-                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                      <path d="M6 3l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <button className="home-import" onClick={() => open('songs')}>
-              More practice options ↗
-            </button>
-          </section>
-          <section className="home-current" aria-label="Selected stage">
-            <div className="home-art">
-              <SpectraPick />
-            </div>
-            <div aria-live="polite" className="home-caption">
-              <div className="home-kicker">
-                {selected === next && !finished ? 'Up next' : 'Stage'} <span> / </span> 0{step.stage}
-              </div>
-              <h2>{step.name}</h2>
-              <p>{step.hint}</p>
-            </div>
-            <button className="home-play" onClick={() => start(step.round)}>
-              {action}
-              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-                <path d="M2 10h15m-7-7 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </button>
-          </section>
-        </div>
+        <Islands {...props} />
       )}
     </div>
   );

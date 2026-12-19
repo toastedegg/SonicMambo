@@ -57,3 +57,10 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
+
+Additional velocity and articulation layers, from the same commits and under the same terms above:
+FreePats bass28p–39p, picked Yamaha notes E through D# from samples/pick.
+FreePats clean40s–64s, soft attacks from samples/bridge/*_soft_03.flac.
+Salamander kit36s/t, 38s/t, 40s/t, 42s/t are takes 1 and 2 of kick_OH_F,
+snare_OH_Ghost, snare_OH_MP and hihatClosed_OH_P, respectively (CC BY-SA 3.0).
+These layers are trimmed, faded and encoded at 160 kbps in mono.

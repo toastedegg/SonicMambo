@@ -210,6 +210,8 @@ test('audio clock schedules a count, preserves batched capture timestamps and le
   const hunt = new EarSession(band as never, { ...options, mode: 'find' });
   hunt.startPlaying();
   runTo(answerAt + 50);
+  assert.equal(views.at(-1)?.phase, 'handoff');
+  runTo(answerAt + beat + 50);
   assert.equal(views.at(-1)?.phase, 'find');
   const heard = sounds.length;
   hunt.hearTarget();
@@ -236,6 +238,82 @@ test('audio clock schedules a count, preserves batched capture timestamps and le
   }
   runTo(clock * 1000 + 800);
   assert.equal(views.at(-1)?.phase, 'done');
+
+  clock = 0;
+  sounds.length = 0;
+  let completed = 0;
+  const free = new EarSession(band as never, {
+    ...options,
+    mode: 'learn',
+    lesson: 'notes',
+    find: true,
+    matched: () => completed++,
+  });
+  free.startPlaying();
+  runTo(answerAt + beat + 4200);
+  assert.equal(sounds.filter((s) => s.hit.channel === 'cue').length, 2);
+  assert.equal(views.at(-1)?.phase, 'find');
+  // A brief pitch crossing should not get credit for the opening note.
+  for (let j = 0; j < 3; j++) {
+    clock += 0.016;
+    free.receive(frame(clock * 1000, keys[0]), 0);
+    tick();
+  }
+  assert.equal(views.at(-1)?.active, 0);
+  assert.equal(completed, 0);
+  for (const key of keys) {
+    runTo(clock * 1000 + 1480);
+    for (let j = 0; j < 10; j++) {
+      clock += 0.016;
+      free.receive(frame(clock * 1000, key), 0);
+      tick();
+    }
+  }
+  runTo(clock * 1000 + 6000);
+  assert.equal(completed, 1);
+  assert.equal(views.at(-1)?.phase, 'matched');
+  assert.equal(views.at(-1)?.marks, '✓✓✓✓✓✓✓');
+  assert.deepEqual(results, ['clear']);
+  for (const [lesson, skip, pass] of [
+    ['groove', 0, false],
+    ['groove', 3, true],
+    ['finale', 1, true],
+    ['finale', -1, true],
+    ['finale', 2, false],
+  ] as const) {
+    clock = 0;
+    sounds.length = 0;
+    let saved = false;
+    const groove = new EarSession(band as never, {
+      ...options,
+      lesson,
+      result: (_p, _r, _t, complete) => {
+        saved = complete;
+      },
+    });
+    groove.startPlaying();
+    runTo(110 + beat * 3.25);
+    assert.equal(views.at(-1)?.phase, 'count');
+    assert.equal(views.at(-1)?.beat, 3);
+    runTo(answerAt + 5);
+    assert.equal(sounds.filter((s) => s.hit.channel === 'cue').length, 4);
+    assert(sounds.some((s) => s.hit.key === 36 && Math.abs(s.at * 1000 - answerAt) < 1));
+    assert(!sounds.some((s) => s.hit.channel === 'lead'));
+    keys.forEach((key, i) => {
+      if (i === skip || (skip === 2 && i === 3)) return;
+      const start = answerAt + (i * beat) / 4;
+      for (let j = 0; j < 100; j += 15) {
+        runTo(start + j + 10);
+        groove.receive(frame(start + j, key), 0);
+      }
+    });
+    runTo(answerAt + beat * 4 + 200);
+    assert.equal(saved, pass, 'downbeat + 80% required, omitted ' + skip);
+    assert.equal(views.at(-1)?.score, skip < 0 ? 100 : skip === 2 ? 71 : 85);
+    runTo(answerAt + beat * 8 + 100);
+    assert.equal(views.at(-1)?.phase, pass ? 'matched' : 'count');
+    groove.stop();
+  }
 });
 
 test('a missed beat retries the same call, then a guided correction still requires actual recall', () => {

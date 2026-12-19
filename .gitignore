@@ -51,3 +51,6 @@ screenshots/
 # Native ASIO Bridge Build Artifacts
 bridge/bin/
 bridge/obj/
+
+# Generated Windows companion download
+/public/downloads/SonicMambo-Windows-x64.zip

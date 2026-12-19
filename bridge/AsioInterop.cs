@@ -112,7 +112,14 @@ public sealed unsafe class AsioHost : IDisposable
     private int _totalCreatedBuffers = 0;
     private int _numInputBuffers = 0;
     private int _numOutputBuffers = 0;
+    private const int MirrorOff = -2;
+
+    private readonly object _mirrorLock = new();
     private MonitorMirror? _mirror;
+    private int _mirrorReaders;
+    private int _activeMirrorDevice = MirrorOff;
+    private bool _mirrorChoiceExplicit;
+    private int? _desiredMirrorDevice;
     private int _inSampleType = AsioSampleType.Int32LSB;
     private int _outSampleType = AsioSampleType.Int32LSB;
     private bool _supportsOutputReady = false;
@@ -128,6 +135,15 @@ public sealed unsafe class AsioHost : IDisposable
     public int OutputChannels { get; private set; }
     public bool IsRunning => _running;
     public string? LastError { get; private set; }
+
+    public int? ActiveMirrorDevice
+    {
+        get
+        {
+            int device = Volatile.Read(ref _activeMirrorDevice);
+            return device >= -1 ? device : null;
+        }
+    }
 
     public double RoundTripLatencyMs =>
         SampleRate > 0 ? ((InputLatencySamples + OutputLatencySamples) / SampleRate) * 1000.0 : 0.0;
@@ -187,6 +203,65 @@ public sealed unsafe class AsioHost : IDisposable
                 fnControlPanel(_iasio);
             }
         });
+    }
+
+    public string? SetMirrorOutput(int? device)
+    {
+        if (device is < -1)
+            return "Invalid output device.";
+
+        lock (_mirrorLock)
+        {
+            if (device == null)
+            {
+                _mirrorChoiceExplicit = true;
+                _desiredMirrorDevice = null;
+                SwapAndDisposeMirror(null, MirrorOff);
+                return null;
+            }
+
+            if (!_running)
+                return "ASIO driver is not running.";
+
+            int target = device.Value;
+            if (target >= 0)
+            {
+                int count;
+                try
+                {
+                    count = MonitorMirror.Devices().Length;
+                }
+                catch (Exception ex)
+                {
+                    return ShortError(ex, "Could not list output devices.");
+                }
+
+                if (target >= count)
+                    return "Output device index out of range.";
+            }
+
+            if (Volatile.Read(ref _mirror) != null && Volatile.Read(ref _activeMirrorDevice) == target)
+            {
+                _mirrorChoiceExplicit = true;
+                _desiredMirrorDevice = target;
+                return null;
+            }
+
+            MonitorMirror next;
+            try
+            {
+                next = new MonitorMirror(target, (int)Math.Round(SampleRate));
+            }
+            catch (Exception ex)
+            {
+                return ShortError(ex, "Could not open output device.");
+            }
+
+            _mirrorChoiceExplicit = true;
+            _desiredMirrorDevice = target;
+            SwapAndDisposeMirror(next, target);
+            return null;
+        }
     }
 
     public void StopDriver()
@@ -338,18 +413,7 @@ public sealed unsafe class AsioHost : IDisposable
 
             _supportsOutputReady = fnOutputReady(_iasio) == ASE_OK;
 
-            if (Program.MirrorDevice is int device)
-            {
-                try
-                {
-                    _mirror = new MonitorMirror(device, (int)Math.Round(SampleRate));
-                    Console.WriteLine($"[+] Mirroring stereo output to Windows device {device}.");
-                }
-                catch (Exception e)
-                {
-                    Console.Error.WriteLine($"Mirror unavailable ({e.Message}). ASIO output is unchanged.");
-                }
-            }
+            StartInitialMirror();
 
             int startErr = fnStart(_iasio);
             if (startErr != ASE_OK)
@@ -362,7 +426,10 @@ public sealed unsafe class AsioHost : IDisposable
 
             DriverName = driver.Name;
             LastError = null;
-            _running = true;
+            lock (_mirrorLock)
+            {
+                _running = true;
+            }
             _resetRequested = false;
             startedTcs.TrySetResult(true);
 
@@ -390,7 +457,10 @@ public sealed unsafe class AsioHost : IDisposable
                 Thread.Sleep(15);
             }
 
-            _running = false;
+            lock (_mirrorLock)
+            {
+                _running = false;
+            }
             CleanupDriver(fnDisposeBuffers, fnStop, fnRelease);
         }
         catch (Exception ex)
@@ -400,6 +470,11 @@ public sealed unsafe class AsioHost : IDisposable
         }
         finally
         {
+            lock (_mirrorLock)
+            {
+                _running = false;
+                SwapAndDisposeMirror(null, MirrorOff);
+            }
             if (_hwnd != IntPtr.Zero)
             {
                 DestroyWindow(_hwnd);
@@ -431,20 +506,98 @@ public sealed unsafe class AsioHost : IDisposable
         return prefBuf > 0 ? prefBuf : clamped;
     }
 
+    private void StartInitialMirror()
+    {
+        lock (_mirrorLock)
+        {
+            int? initialDevice = _mirrorChoiceExplicit ? _desiredMirrorDevice : Program.MirrorDevice;
+            if (initialDevice is int device)
+            {
+                try
+                {
+                    var mirror = new MonitorMirror(device, (int)Math.Round(SampleRate));
+                    SwapAndDisposeMirror(mirror, device);
+                    Console.WriteLine($"[+] Mirroring stereo output to Windows device {device}.");
+                }
+                catch (Exception e)
+                {
+                    SwapAndDisposeMirror(null, MirrorOff);
+                    Console.Error.WriteLine($"Mirror unavailable ({e.Message}). ASIO output is unchanged.");
+                }
+            }
+            else
+            {
+                SwapAndDisposeMirror(null, MirrorOff);
+            }
+        }
+    }
+
+    private void SwapAndDisposeMirror(MonitorMirror? next, int activeDevice)
+    {
+        MonitorMirror? old = Interlocked.Exchange(ref _mirror, next);
+        Volatile.Write(ref _activeMirrorDevice, activeDevice);
+        if (old != null)
+        {
+            var spin = new SpinWait();
+            while (Volatile.Read(ref _mirrorReaders) != 0)
+            {
+                spin.SpinOnce();
+            }
+            old.Dispose();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void WriteMirror(float* left, float* right, int frames)
+    {
+        if (Volatile.Read(ref _mirror) == null)
+            return;
+
+        Interlocked.Increment(ref _mirrorReaders);
+        try
+        {
+            MonitorMirror? mirror = Volatile.Read(ref _mirror);
+            mirror?.Write(left, right, frames);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _mirrorReaders);
+        }
+    }
+
+    private static string ShortError(Exception ex, string fallback)
+    {
+        var msg = ex.Message?.Trim();
+        if (string.IsNullOrEmpty(msg)) return fallback;
+        int nl = msg.IndexOfAny(['\r', '\n']);
+        if (nl >= 0) msg = msg[..nl].Trim();
+        return string.IsNullOrEmpty(msg) ? fallback : msg.Length > 120 ? msg[..120] : msg;
+    }
+
     private void CleanupDriver(
         delegate* unmanaged[Stdcall]<IntPtr, int> fnDisposeBuffers,
         delegate* unmanaged[Stdcall]<IntPtr, int> fnStop,
         delegate* unmanaged[Stdcall]<IntPtr, uint> fnRelease)
     {
+        _running = false;
         s_active = null;
         if (_iasio != IntPtr.Zero)
         {
             try { fnStop(_iasio); } catch { }
-            _mirror?.Dispose();
-            _mirror = null;
+            lock (_mirrorLock)
+            {
+                SwapAndDisposeMirror(null, MirrorOff);
+            }
             try { fnDisposeBuffers(_iasio); } catch { }
             try { fnRelease(_iasio); } catch { }
             _iasio = IntPtr.Zero;
+        }
+        else
+        {
+            lock (_mirrorLock)
+            {
+                SwapAndDisposeMirror(null, MirrorOff);
+            }
         }
         if (_bufferInfos != null)
         {
@@ -544,7 +697,7 @@ public sealed unsafe class AsioHost : IDisposable
             new Span<float>(fIn1, n).Clear();
 
         _audioCore.ProcessAsioBlock(fIn0, fIn1, fOutL, fOutR, n);
-        _mirror?.Write(fOutL, fOutR, n);
+        WriteMirror(fOutL, fOutR, n);
 
         if (outPtrL != IntPtr.Zero)
             WriteFloatToSamples(fOutL, outPtrL, n, _outSampleType);
