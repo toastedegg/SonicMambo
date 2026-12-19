@@ -87,7 +87,7 @@ function edge(x, y) {
   const projection = (x * sin(a) - y * cos(a)) / (r || 1);
   return [(radii[index] - r) * max(0.62, projection), a];
 }
-// Keep the pearl blank. SpectraPick layers the vector inlay beneath the reflection.
+
 for (let j = 0, p = 0; j < h; j++)
   for (let i = 0; i < w; i++, p += 4) {
     const x = (i + 0.5) / scale - 135,
