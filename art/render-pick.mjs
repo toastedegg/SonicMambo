@@ -87,14 +87,7 @@ function edge(x, y) {
   const projection = (x * sin(a) - y * cos(a)) / (r || 1);
   return [(radii[index] - r) * max(0.62, projection), a];
 }
-function mark(x, y) {
-  let dist = 99;
-  for (let n = -2; n <= 2; n++) {
-    const dy = max(0, Math.abs(y) - (20 - 5.6 * Math.abs(n)));
-    dist = min(dist, hypot(x - 12.6 * n, dy) - 4.24);
-  }
-  return dist;
-}
+// Keep the pearl blank. SpectraPick layers the vector inlay beneath the reflection.
 for (let j = 0, p = 0; j < h; j++)
   for (let i = 0; i < w; i++, p += 4) {
     const x = (i + 0.5) / scale - 135,
@@ -126,18 +119,11 @@ for (let j = 0, p = 0; j < h; j++)
       102 * gauss((X + 0.52) * 9) * gauss((Y + 0.19) * 1.5) +
       90 * gauss((X - 0.54) * 11) * gauss(Y - 0.25) +
       68 * gauss((Y + 0.63 - X * 0.36) * 21) * gauss((X + 0.36) * 2.2);
-    const logo = mark(x + (y + 14) * 0.22, y + 14);
     const normal = sin(a - 0.87);
     const studio =
       gauss((normal + 0.82) * 4) + 0.68 * gauss((normal - 0.3) * 8) + 0.75 * gauss((normal - 0.98) * 5);
     for (let k = 0; k < 3; k++) {
       let value = rgb[k] + glint;
-      value = mix(
-        value,
-        [22, 19, 36][k] + (4 + 4 * normal) * cos(phase) + glint * 0.35,
-        clamp(0.5 - logo * 3),
-      );
-      value += gauss((logo - 0.4) * 2.3) * 105 - 32 * gauss((logo + 0.75) * 1.1);
       const edgeLight = studio * 155 + 53 * sin(z * 1.6 + a * 2) + 54 * cos(4 * a + 0.75 * z);
       const metal = [106, 87, 82][k] + edgeLight + rgb[k] * 0.28;
       value = mix(value, metal, clamp((5 - z) / 2.1)) - gauss((z - 4.3) / 1.7) * 48;

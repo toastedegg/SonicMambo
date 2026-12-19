@@ -417,22 +417,8 @@ export function Spectra() {
       <div className={'instrument' + (score ? ' reading' : '')}>
         <header className="sm-head">
           <div className="sm-brand">
-            <svg className="sm-logo" viewBox="0 0 34 34" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="pearl" x1="0" y1="0" x2="1" y2=".7">
-                  <stop stopColor="#fff6e8" />
-                  <stop offset=".36" stopColor="#caf9ff" />
-                  <stop offset=".65" stopColor="#dbdbff" />
-                  <stop offset="1" stopColor="#ffe3d9" />
-                </linearGradient>
-              </defs>
-              <path
-                stroke="url(#pearl)"
-                strokeLinecap="round"
-                strokeWidth="4.25"
-                transform="translate(6 0) skewX(-14)"
-                d="M2 16V23 M8 10V26 M14 5V29 M20 9V25 M26 8V18"
-              />
+            <svg className="sm-logo" viewBox="0 0 100 100" aria-hidden="true">
+              <use href="/favicon.svg#mambo-foil" />
             </svg>
             <span>Sonic Mambo</span>
           </div>

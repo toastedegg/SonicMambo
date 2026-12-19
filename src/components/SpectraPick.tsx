@@ -71,6 +71,12 @@ export function SpectraPick({ level }: { level: () => number }) {
       <div className="field" aria-hidden="true">
         <div className="pick-shell" ref={shell}>
           <img width="1080" height="1200" src="/spectra-pick.webp" alt="" draggable="false" />
+          <svg className="pick-inlay" viewBox="17.5 37 64 64">
+            <path
+              fillRule="evenodd"
+              d="M49.5 37a32 32 0 1 1 0 64a32 32 0 1 1 0-64Z M29 84L34 54H40L49.5 68L59 54H65L70 84H60L58.5 71L49.5 83L40.5 71L39 84Z"
+            />
+          </svg>
           <i className="prism" />
           <i className="reflection" />
           <i className="glint first" />

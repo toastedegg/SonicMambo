@@ -1,4 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#090a10"/>
-  <g stroke-linecap="round" stroke-width="4" transform="translate(6 0) skewX(-14)"><path d="M2 16V23 M8 10V26 M14 5V28 M20 9V25" stroke="#fff6e8"/><path d="M26 8V18" stroke="#f64a17"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112">
+  <rect x="-6" y="-6" width="112" height="112" rx="26" fill="#090a10"/>
+  <!-- The app header reuses the foil group without the dark tile. -->
+  <g id="mambo-foil" fill="url(#pearl)">
+    <defs>
+      <linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="8" y1="10" x2="89" y2="84">
+        <stop stop-color="#fff4db"/>
+        <stop offset=".25" stop-color="#fffefa"/>
+        <stop offset=".48" stop-color="#b0f8ff"/>
+        <stop offset=".7" stop-color="#d7c8ff"/>
+        <stop offset="1" stop-color="#ffddca"/>
+      </linearGradient>
+    </defs>
+    <path fill-rule="evenodd" transform="translate(1 -1) rotate(19 50 50)"
+      d="M45 2L58 1L59 6L54 17L54 43C63 48 71 43 72 34C86 47 68 57 76 67C90 85 78 99 49 99C18 99 11 88 21 65C28 48 14 36 31 23C29 38 36 44 45 41Z M29 84L34 54H40L49.5 68L59 54H65L70 84H60L58.5 71L49.5 83L40.5 71L39 84Z"/>
+  </g>
 </svg>
