@@ -1,0 +1,623 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAudioEngineControl } from '../context/AudioEngineContext';
+import { initialMix, type BandMix } from '../audio/arrangement';
+import { EarSession, type View } from '../audio/earSession';
+import { SampleBand } from '../audio/sampleBand';
+import { clips, RecordingDeck, recordingAvailable, type ClipChoice } from '../audio/recordingDeck';
+import type { GuitarCourse } from '../data/guitarCourses';
+import type { openGuitarScore } from '../importers/guitarScore';
+import { readCalibration } from '../utils/calibrationStorage';
+import { readCourseProgress, recordCourseAttempt } from '../utils/courseProgress';
+import { savePracticeSession } from '../storage/db';
+import { StudyScore } from './StudyScore';
+import { SpectraPick } from './SpectraPick';
+import { SpectraPanels, type Panel, type Region } from './SpectraPanels';
+import { soloCourse, stageProgress, stages, titles } from '../data/leadCourse';
+import './spectra.css';
+
+const params = new URLSearchParams(location.search);
+const route = params.get('view');
+const firstSong =
+  titles.find((c) => params.get('course') === c.id || params.get('course') === String(c.order)) ?? titles[0];
+const whole = (course: GuitarCourse): Region => ({ first: 1, last: course.totalBars, mode: 'learn' });
+const ready = (bar: number): View => ({ phase: 'ready', bar, last: bar, beat: -1, round: 0, message: '' });
+function initialView() {
+  if (firstSong !== soloCourse) return ready(1);
+  const stage = stages[stageProgress().next];
+  return { ...ready(stage.first), round: stage.round, stage: stage.stage, stages: stage.stages };
+}
+const two = (n: number) => String(n).padStart(2, '0');
+const labels: Record<View['phase'], string> = {
+  ready: 'Listen',
+  loading: 'Loading',
+  call: 'Listen',
+  find: 'Find it',
+  answer: 'Your\nturn',
+  count: 'Get\nready',
+  recall: 'Your\nturn',
+  review: 'Listen',
+  done: 'Again?',
+  paused: 'Paused',
+};
+const symbols = {
+  arrow: <path d="m5 9 7 7 7-7" />,
+  score: (
+    <>
+      <path d="M3 5h17M3 9h11M3 13h7M3 17h5M17 10v8l3-1M17 10l4 3" />
+      <ellipse
+        cx="14.5"
+        cy="18.6"
+        rx="3.2"
+        ry="2.3"
+        fill="currentColor"
+        stroke="none"
+        transform="rotate(-15 14.5 18.6)"
+      />
+    </>
+  ),
+  minus: <path d="M4 12h16" />,
+  plus: <path d="M4 12h16M12 4v16" />,
+  replay: <path d="M4 10a8.35 8.35 0 1 1 1.55 7M4 4v6h6" />,
+  play: <path d="M6 4.6Q6 2.6 7.9 3.7L20 10.9Q21.7 12 20 13.1L7.9 20.3Q6 21.4 6 19.4Z" />,
+  pause: (
+    <>
+      <rect x="5.3" y="4" width="5" height="16" rx="1.15" />
+      <rect x="13.7" y="4" width="5" height="16" rx="1.15" />
+    </>
+  ),
+  mix: (
+    <>
+      <path d="M3.5 5.2h3m4.2 0h9.8m-17 6.8h10m4.3 0h2.7m-17 6.8h4m4.2 0h8.8" />
+      <circle cx="8.6" cy="5.2" r="2.1" />
+      <circle cx="15.6" cy="12" r="2.1" />
+      <circle cx="9.6" cy="18.8" r="2.1" />
+    </>
+  ),
+};
+function Icon({ name }: { name: keyof typeof symbols }) {
+  return (
+    <svg viewBox="0 0 24 24" className={'s-ico ' + name} aria-hidden="true">
+      {symbols[name]}
+    </svg>
+  );
+}
+
+function MusicStand({
+  course,
+  bar,
+  select,
+  play,
+}: {
+  course: GuitarCourse;
+  bar: number;
+  select: (n: number) => void;
+  play: () => void;
+}) {
+  const [page, setPage] = useState(bar);
+  const [compact, setCompact] = useState(innerWidth <= 760);
+  useEffect(() => {
+    const resize = () => setCompact(innerWidth <= 760);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  useEffect(() => setPage(bar), [bar]);
+  const width = compact ? 1 : 2;
+  const size = width * 2;
+  const first = 1 + Math.floor((page - 1) / size) * size;
+  return (
+    <div className={course.totalBars === 1 ? 'stand single' : 'stand'}>
+      <div className="pages">
+        {course.totalBars > 1 ? (
+          <>
+            <button disabled={first === 1} aria-label="Previous bars" onClick={() => setPage(first - size)}>
+              ←
+            </button>
+            <span>
+              Bars {first}–{Math.min(course.totalBars, first + size - 1)}
+            </span>
+            <button
+              disabled={first + size > course.totalBars}
+              aria-label="Next bars"
+              onClick={() => setPage(first + size)}
+            >
+              →
+            </button>
+          </>
+        ) : (
+          <span>Bar 1</span>
+        )}
+        <button onClick={play}>Hear selection</button>
+      </div>
+      <div className="score-paper">
+        {[first, first + width]
+          .filter((n) => n <= course.totalBars)
+          .map((n) => (
+            <div className="score-line" key={n}>
+              <StudyScore
+                course={course}
+                startBar={n}
+                count={Math.min(width, course.totalBars - n + 1)}
+                onSelectBar={select}
+              />
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+export function Spectra() {
+  const audio = useAudioEngineControl();
+  const { subscribeFrames } = audio;
+  const [course, setCourse] = useState(firstSong);
+  const [hasRecording, available] = useState(false);
+  const [clip, setClip] = useState<ClipChoice | null>(null);
+  const [volume, adjust] = useState(0.8);
+  const deck = useRef<RecordingDeck | null>(null);
+  const [region, setRegion] = useState(whole(firstSong));
+  const [mix, setMix] = useState(initialMix(firstSong.defaultGroove));
+  const [bpm, setBpm] = useState(firstSong.tempoBpm);
+  const [panel, setPanel] = useState<Panel | null>(
+    route === 'setup' || route === 'history'
+      ? route
+      : route === 'roadmap'
+        ? 'songs'
+        : route === 'practice'
+          ? 'section'
+          : null,
+  );
+  const [score, setScore] = useState(route === 'staff' || route === 'detail');
+  const [find, setFind] = useState(false);
+  const [imported, save] = useState<ReturnType<typeof openGuitarScore> | null>(null);
+  const [view, show] = useState<View>(initialView);
+  const [warning, warn] = useState('');
+  const [status, statusText] = useState('');
+  const band = useRef<SampleBand | null>(null);
+  const session = useRef<EarSession | null>(null);
+  const token = useRef(0);
+  const settings = useRef({ mix, bpm });
+  settings.current = { mix, bpm };
+  const running = !['ready', 'paused', 'done'].includes(view.phase);
+  const playingBack = useRef(false);
+  const cancel = useCallback(() => {
+    token.current++;
+    deck.current?.stop();
+    session.current?.stop();
+    session.current = null;
+    statusText('');
+  }, []);
+  function pause() {
+    cancel();
+    show({ ...view, phase: 'paused', beat: -1, message: '' });
+  }
+  useEffect(() => {
+    const unsub = subscribeFrames((frame, tuning) => session.current?.receive(frame, tuning));
+    let alive = true;
+    const generation = token.current;
+    void recordingAvailable().then((ok) => {
+      if (!alive) return;
+      available(ok);
+      if (ok && params.has('recording') && token.current <= generation + 1) {
+        setClip({
+          index: Math.max(0, Math.min(clips.length - 1, Number(params.get('recording')) || 0)) | 0,
+          mode: 'trade',
+        });
+        setScore(false);
+      }
+    });
+    return () => {
+      alive = false;
+      unsub();
+      cancel();
+      band.current?.dispose();
+      band.current = null;
+      deck.current?.dispose();
+      deck.current = null;
+    };
+  }, [subscribeFrames, cancel]);
+  useEffect(() => {
+    cancel();
+    show((prev) => ({ ...prev, phase: 'ready', message: '', beat: -1 }));
+  }, [audio.isListening, cancel]);
+  function open(p: Panel | null) {
+    if (p && p !== 'mix' && running) pause();
+    setPanel(p);
+  }
+  function choose(song: GuitarCourse) {
+    cancel();
+    setClip(null);
+    setCourse(song);
+    setScore(false);
+    setRegion(whole(song));
+    setBpm(song.tempoBpm);
+    setMix({ ...mix, groove: song.defaultGroove, tone: initialMix(song.defaultGroove).tone });
+    show(ready(1));
+    warn('');
+    setPanel('section');
+  }
+  async function playClip(choice: ClipChoice) {
+    cancel();
+    const id = token.current;
+    playingBack.current = true;
+    warn('');
+    setScore(false);
+    setPanel(null);
+    setClip(choice);
+    show({ ...ready(1), phase: 'loading' });
+    try {
+      const player = (deck.current ??= new RecordingDeck());
+      await player.play(choice, volume, (next) => {
+        if (id === token.current) show(next);
+      });
+    } catch {
+      if (id === token.current) {
+        show(ready(1));
+        warn('Couldn’t open the local M4A. Check the file and browser audio support.');
+      }
+    }
+  }
+  function playStage(round: number) {
+    if (course !== soloCourse || clip) choose(soloCourse);
+    const selection = whole(soloCourse);
+    setRegion(selection);
+    setScore(false);
+    void start(selection, round, find, false, soloCourse);
+  }
+  async function start(selection = region, round = 0, hunt = find, replay = false, song = course) {
+    if (selection.mode === 'find' && !audio.isListening) {
+      open('input');
+      return;
+    }
+    cancel();
+    const id = token.current;
+    playingBack.current = selection.mode === 'demo';
+    warn('');
+    setPanel(null);
+    const sound = (band.current ??= new SampleBand());
+    show({ ...ready(selection.first), phase: 'loading', round });
+    try {
+      const fallback = await sound.prepare(mix.native);
+      if (id !== token.current) return;
+      warn(fallback);
+      const player = new EarSession(sound, {
+        course: song,
+        ...selection,
+        round,
+        find: hunt,
+        replay,
+        input: audio.isListening,
+        latency: Math.max(
+          -180,
+          Math.min(320, (readCalibration()?.extraLatencyMs || 0) + audio.audioLatencyMs * 0.5),
+        ),
+        settings: () => settings.current,
+        show: (next) => {
+          if (id === token.current) {
+            if (next.phase === 'done' || player.tempo === settings.current.bpm) statusText('');
+            show(next);
+          }
+        },
+        result: (phrase, r, tempo, complete, clearedStage) => {
+          const accuracy = r.hits / r.notes.length;
+          if (selection.first === 1 && selection.last === song.totalBars && !song.id.startsWith('xml-')) {
+            if (clearedStage && song === soloCourse) {
+              recordCourseAttempt(readCourseProgress(), {
+                courseId: stages[clearedStage - 1].id,
+                mode: 'echo',
+                accuracy,
+              });
+            }
+            if (complete)
+              recordCourseAttempt(readCourseProgress(), { courseId: song.id, mode: 'echo', accuracy });
+          }
+          const durationSec = (phrase.beats * 60) / tempo;
+          const offsets = r.notes.flatMap((n) => (n.timingOffsetMs == null ? [] : [n.timingOffsetMs]));
+          const cents = r.notes.flatMap((n) => (n.meanCents == null ? [] : [n.meanCents]));
+          const mean = (a: number[]) =>
+            a.length ? Math.round(a.reduce((s, n) => s + n, 0) / a.length) : null;
+          void savePracticeSession({
+            id: 'ear-' + Date.now(),
+            mode: 'course',
+            title: song.title + ' · ' + phrase.first + '–' + phrase.last,
+            startedAtIso: new Date(Date.now() - durationSec * 1000).toISOString(),
+            durationSec: Math.round(durationSec),
+            tempoBpm: tempo,
+            hits: r.hits,
+            misses: r.notes.length - r.hits,
+            accuracy,
+            noteResults: r.notes,
+            meanTimingOffsetMs: mean(offsets),
+            meanCentsError: mean(cents),
+            notesSummary: r.text,
+          }).catch(() => warn('History is unavailable on this device.'));
+        },
+      });
+      session.current = player;
+      player.startPlaying();
+    } catch (e) {
+      if (id !== token.current) return;
+      cancel();
+      show(ready(selection.first));
+      warn((e as Error).message);
+    }
+  }
+  function select(r: Region, play: boolean, hunt: boolean) {
+    setFind(hunt);
+    cancel();
+    setRegion(r);
+    if (r.mode !== 'demo') setScore(false);
+    setPanel(null);
+    show(ready(r.first));
+    if (play) void start(r, 0, hunt);
+  }
+  function demo() {
+    void start({ ...region, mode: 'demo' });
+  }
+  function toggle() {
+    if (running) {
+      pause();
+      return;
+    }
+    if (clip) void playClip(clip);
+    else if (score) demo();
+    else
+      void start(
+        region,
+        view.phase === 'ready' || (view.phase === 'paused' && !playingBack.current) ? view.round : 0,
+      );
+  }
+  function replay() {
+    if (clip) void playClip(clip);
+    else if (score || region.mode === 'demo') demo();
+    else if (region.mode === 'backing') void start({ ...region, mode: 'repeat' });
+    else void start(region, view.phase === 'done' ? 0 : view.round, false, true);
+  }
+  function update(next: BandMix) {
+    if (next.native !== mix.native && running) pause();
+    setMix(next);
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        panel ||
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.target instanceof HTMLInputElement ||
+        e.defaultPrevented
+      )
+        return;
+      if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        toggle();
+      }
+      if (e.key.toLowerCase() === 'r') replay();
+      if (e.key === 'Escape' && running) pause();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  const input = audio.isListening;
+  const answering = ['find', 'answer', 'recall'].includes(view.phase);
+  const signal = () => {
+    const det = audio.detectionRef.current;
+    if (input && answering) return performance.now() - det.timestamp < 130 ? Math.min(1, det.rms * 13) : 0;
+    return running ? ((clip ? deck.current : band.current)?.level ?? 0) : 0;
+  };
+  const ending = view.phase === 'done' || view.phase === 'paused';
+  const courseView =
+    course === soloCourse &&
+    region.first === 1 &&
+    region.last === soloCourse.totalBars &&
+    region.mode === 'learn';
+  const songTitle = clip ? '万能青年旅店 · 狗尿馆' : course.title;
+  return (
+    <main className="spectra">
+      <div className={'instrument' + (score ? ' reading' : '')}>
+        <header className="sm-head">
+          <div className="sm-brand">
+            <svg className="sm-logo" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="pearl" x1="0" y1="0" x2="1" y2=".7">
+                  <stop stopColor="#fff6e8" />
+                  <stop offset=".36" stopColor="#caf9ff" />
+                  <stop offset=".65" stopColor="#dbdbff" />
+                  <stop offset="1" stopColor="#ffe3d9" />
+                </linearGradient>
+              </defs>
+              <path
+                stroke="url(#pearl)"
+                strokeLinecap="round"
+                strokeWidth="4.25"
+                transform="translate(6 0) skewX(-14)"
+                d="M2 16V23 M8 10V26 M14 5V29 M20 9V25 M26 8V18"
+              />
+            </svg>
+            <span>Sonic Mambo</span>
+          </div>
+          <button
+            className="song"
+            onClick={() => open('songs')}
+            title="Course and music library"
+            aria-label={'Open course and library · ' + songTitle}
+          >
+            <span>{songTitle}</span>
+            <Icon name="arrow" />
+          </button>
+          {clip ? (
+            <button className="scorekey" onClick={() => open('recording')}>
+              Sections
+            </button>
+          ) : (
+            <button className="scorekey" onClick={() => setScore(!score)} aria-pressed={score}>
+              <Icon name="score" />
+              {score ? 'By ear' : 'Score'}
+            </button>
+          )}
+        </header>
+        <SpectraPick level={signal} />
+        {score ? (
+          <MusicStand
+            key={course.id}
+            course={course}
+            bar={view.bar}
+            play={demo}
+            select={(n) => {
+              pause();
+              setRegion({ first: n, last: n, mode: 'repeat' });
+              setPanel('section');
+            }}
+          />
+        ) : (
+          <div className="ear">
+            <button
+              className="eyeline"
+              onClick={() => open(clip ? 'recording' : courseView ? 'songs' : 'section')}
+              title={courseView && !clip ? 'View course stages' : 'Choose section and practice mode'}
+            >
+              <span className="micro" aria-hidden="true">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <b key={i} />
+                ))}
+              </span>
+              {clip ? (
+                <span>{clips[clip.index].name}</span>
+              ) : view.stage && view.stages ? (
+                <span>
+                  Stage {two(view.stage)} <span className="index">/ {two(view.stages)}</span>
+                  {view.step === 'recall'
+                    ? ' · Memory'
+                    : view.step === 'cue'
+                      ? ' · First note'
+                      : view.step === 'join'
+                        ? ' · Together'
+                        : ''}
+                </span>
+              ) : (
+                <span>
+                  {view.phase === 'recall' ? 'Memory' : running && playingBack.current ? 'Bar' : 'Phrase'}{' '}
+                  {two(view.bar)} <span className="index">/ {two(course.totalBars)}</span>
+                </span>
+              )}
+            </button>
+            <h1 aria-live="polite" className={'call ' + view.phase}>
+              <span>{labels[view.phase]}</span>
+            </h1>
+            <div className="aside">
+              {clip ? (
+                <span>Full mix · self-check</span>
+              ) : view.message ? (
+                <span role="status">{view.message}</span>
+              ) : (
+                (!running || (!input && !playingBack.current)) && (
+                  <button className="connect" onClick={() => open('input')}>
+                    <i className={input ? 'connected' : ''} />
+                    {input ? 'Input on' : running ? 'Input off · Connect' : 'Connect guitar'}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        )}
+        <footer className="sm-foot">
+          <div className="transport">
+            <button className="clay" aria-label="Replay phrase" title="Replay phrase (R)" onClick={replay}>
+              <Icon name="replay" />
+            </button>
+            <button
+              className="clay primary"
+              aria-label={running ? 'Pause' : score ? 'Hear selection' : 'Play'}
+              title={running ? 'Pause' : 'Play'}
+              onClick={toggle}
+            >
+              <Icon name={running ? 'pause' : 'play'} />
+            </button>
+            <button
+              className="clay"
+              aria-label="Sound settings"
+              title="Sound settings"
+              onClick={() => open(clip ? 'recording' : 'mix')}
+            >
+              <Icon name="mix" />
+            </button>
+          </div>
+          {clip ? (
+            <>
+              <button className="clip-mode" onClick={() => open('recording')}>
+                {clip.mode === 'trade' ? 'Listen & answer' : clip.mode === 'loop' ? 'Loop' : 'Listen once'}{' '}
+                <Icon name="arrow" />
+              </button>
+              <div className="meter">{(clips[clip.index].to - clips[clip.index].from).toFixed(1)} s</div>
+            </>
+          ) : (
+            <>
+              <div className="tempo">
+                <button
+                  disabled={bpm <= 40}
+                  onClick={() => {
+                    setBpm((b) => Math.max(40, b - 2));
+                    if (running) statusText('Tempo changes next round');
+                  }}
+                  aria-label="Slow down"
+                >
+                  <Icon name="minus" />
+                </button>
+                <span className="rate">
+                  {bpm} <small>BPM</small>
+                </span>
+                <button
+                  disabled={bpm >= 200}
+                  onClick={() => {
+                    setBpm((b) => Math.min(200, b + 2));
+                    if (running) statusText('Tempo changes next round');
+                  }}
+                  aria-label="Speed up"
+                >
+                  <Icon name="plus" />
+                </button>
+              </div>
+              <div className="meter" aria-label="Four beats per bar">
+                <span>4/4</span>
+                {[0, 1, 2, 3].map((n) => (
+                  <i key={n} className={view.beat === n && !ending ? 'lit' : ''} />
+                ))}
+              </div>
+            </>
+          )}
+        </footer>
+        {(warning || status) && (
+          <div className="sound-note" role="status">
+            {warning || status}
+          </div>
+        )}
+      </div>
+      {panel && (
+        <SpectraPanels
+          panel={panel}
+          open={open}
+          course={course}
+          imported={imported}
+          save={save}
+          hasRecording={hasRecording}
+          clip={clip}
+          demo={demo}
+          playClip={playClip}
+          volume={volume}
+          adjust={(n) => {
+            adjust(n);
+            if (deck.current) deck.current.volume = n;
+          }}
+          choose={choose}
+          playStage={playStage}
+          currentStage={courseView && !clip && view.phase !== 'done' ? view.stage : undefined}
+          region={region}
+          select={select}
+          mix={mix}
+          update={update}
+          find={find}
+        />
+      )}
+    </main>
+  );
+}

@@ -973,7 +973,11 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
         return st;
       });
 
-      if (st.asioConnected) {
+      // Discovering an interface should not silently enable assessment in Spectra.
+      if (!st.asioConnected && isListeningRef.current && !audioContextRef.current) {
+        stop();
+      }
+      if (st.asioConnected && (isListeningRef.current || new URLSearchParams(location.search).has('legacy'))) {
         // Shut down browser WebAudio capture if it was open so ASIO owns the interface cleanly
         if (audioContextRef.current) {
           stop();
@@ -999,6 +1003,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     });
 
     const unsubTelemetry = asioBridgeClient.subscribeTelemetry((pkt) => {
+      if (!isListeningRef.current) return;
       setActiveChannelIndex((prev) => (prev === pkt.activeChannel ? prev : pkt.activeChannel));
       handlePipelineFrame(
         {

@@ -2,7 +2,7 @@ import type { GrooveStyleId } from '../audio/backingTrackEngine.ts';
 import type { LessonNoteDefinition } from '../types/lesson.ts';
 import { midiToNoteLabel } from '../utils/noteFromFrequency.ts';
 
-export type CoursePracticeMode = 'play' | 'loop' | 'shadow' | 'hidden';
+export type CoursePracticeMode = 'echo' | 'play' | 'loop' | 'shadow' | 'hidden';
 
 export interface CourseTabNote extends LessonNoteDefinition {
   bar: number; // 1-indexed bar (1..totalBars)
@@ -36,6 +36,7 @@ export interface GuitarCourse {
   beatsPerBar: number;
   totalBars: number;
   defaultGroove: GrooveStyleId;
+  sections?: readonly {name:string;first:number;last:number}[];
   barChords: readonly string[]; // length === totalBars
   notes: readonly CourseTabNote[];
 }

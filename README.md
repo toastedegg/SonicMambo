@@ -2,6 +2,33 @@
 
 Real-time guitar practice & ear-training web app: connect via audio interface or mic, get low-latency monophonic pitch + note-event detection, and play along on an interactive musical staff.
 
+## Play by ear with Spectra
+
+Press **Play** to hear a call, then play it back in the space that follows. Choose **Connect guitar** for feedback. Headphones help keep the backing band out of your microphone. With input off, the band still trades phrases with you and leaves your playing ungraded.
+
+- Open the **song title** or **stage number** to see the course. Start with the whole high run, then the lower answer. The third stage joins the two. Choose any stage or resume the next one. Completed stages are saved in this browser with guitar input enabled.
+- **Build by ear** plays a complete phrase and leaves space to answer. Then it gives only the starting pitch. Two clicks cue the echo, four quick clicks cue a response after a count. The last round leaves the melody entirely to you. One unclear or mistimed attack in five or more notes can pass, and the history still records the miss. When the joined passage breaks down, the coach revisits the affected phrase before returning to the passage.
+- **Practice settings** lets you change the bar range and mode. **Find every note** waits for each pitch without a deadline. You can also repeat bars, play over the backing, or listen once. Space toggles playback when focus is outside controls. R replays a phrase and Escape pauses or closes the current dialog.
+- **Score** opens standard notation and guitar TAB. **By ear** returns to the listening view. Add `?legacy=1` to the app URL to use the earlier course interface.
+- Under **Sound**, change the groove, select a clean or overdriven guitar, and balance the band and cues. The browser loads [48 local instrument samples](public/band/LICENSE.txt) on the first playback. Native ASIO synthesis is an optional output when the bridge is connected.
+- Try **《狗尿馆》 → High run** at 60 BPM, then raise the tempo toward 86 BPM. The [lead studies](src/data/lead.musicxml) simplify the recording into single notes with suggested fingerings. The pickup and lower answer are approximate. The [two-part example](src/data/strings.musicxml) is available through the importer. The app checks pitch and timing. It does not grade chords or the exact shape of bends.
+
+### Bring a score
+
+Select **Import MusicXML** from the library, choose a part, then select bars. Start with the [editable example](public/examples/afterglow.musicxml). Use uncompressed partwise MusicXML under 2 MB, complete 4/4 bars, a single melody per part, explicit rests, standard tuning and a steady tempo of 40–200 BPM. Expand repeats before export. Include string and fret numbers for specific fingerings. Imports are read in the browser.
+
+### Optional reference recording
+
+To hear the original beside a study, set `SONIC_LOCAL_RECORDING` in the repository's ignored `.env.local` to the absolute path of your local M4A of 《狗尿馆》. Keep it outside the project, restart Vite and open the site on localhost. The section times assume the 1 minute 57 second recording. The local player can play once, loop or leave an equal-length space for your reply. It plays the full mix without grading. The recording is excluded from the build. Other songs and the single-note studies work without it.
+
+### Sound and input
+
+[Arrangement](src/audio/arrangement.ts) produces timed notes and drum hits. [SampleBand](src/audio/sampleBand.ts) renders them with Web Audio. [EarSession](src/audio/earSession.ts) coordinates listening, responses and replay. [PhraseCoach](src/utils/phraseCoach.ts) checks the performance independently of the interface. A future chord exercise could compare the sound of a strum with a specified chord and close alternatives. It would need polyphonic input analysis alongside the existing single-pitch detector.
+
+## Artwork
+
+The iridescent pick uses a transparent WebP. A separate layer carries reflected light past the edges, responding to audio unless reduced motion is enabled. Run `node art/render-pick.mjs` with ffmpeg-static installed to regenerate it from the outline and material settings. No 3D engine runs in the page.
+
 ## Stack
 
 - **React 18** + **Vite 7** + **TypeScript** (`strict`)
@@ -16,15 +43,15 @@ Real-time guitar practice & ear-training web app: connect via audio interface or
 npm install
 npm run dev       # Start Vite dev server (use localhost or HTTPS for mic access)
 npm test          # Run unit + real-audio DSP regression tests (Node native test runner)
-npm run eval      # Run full offline benchmark against traninig_set/t1 & t2 + synthetic suite
+npm run eval      # Optional, requires the local benchmark script and recordings
 npm run lint      # Run ESLint v9 flat config check
 npm run build     # Type-check (tsc -b) + production Vite build
 ```
 
-## Offline Benchmark (`traninig_set`)
+## Historical lesson benchmark (`traninig_set`)
 
-`npm run eval` decodes `traninig_set/t1/jam4jimi.mp4` (146 BPM Hendrix R&B lead) and `traninig_set/t2/ejitjtmat-001-lg_audio.mp4` (112 BPM 16th-note Country Pickin' lead) and writes `reports/training-set-benchmark.md`:
+`npm run eval` requires the optional local evaluation files. It decodes `traninig_set/t1/jam4jimi.mp4` (146 BPM Hendrix R&B lead) and `traninig_set/t2/ejitjtmat-001-lg_audio.mp4` (112 BPM 16th-note Country Pickin' lead) and writes `reports/training-set-benchmark.md`:
 
 - **Jam 4 Jimi (107 notes):** Legacy M0 `19.6%` → Tuned MPM **`100.0%` (`107 / 107`)**
 - **Country Pickin' (218 notes):** Legacy M0 `11.5%` → Tuned MPM **`100.0%` (`218 / 218`)**
-- **Production JS bundle:** reduced from `3,005 kB` (`935 kB` gzip with Essentia WASM) to **`473 kB`** (`149 kB` gzip).
+- **Historical JS bundle:** reduced from `3,005 kB` (`935 kB` gzip with Essentia WASM) to **`473 kB`** (`149 kB` gzip).

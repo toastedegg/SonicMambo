@@ -330,6 +330,12 @@ export class MpmPitchDetector implements PitchDetectorBackend {
       if (a > maxHarmonicAmp) maxHarmonicAmp = a;
     }
 
+    // A guitar can have a weak fundamental and a loud third partial. Four
+    // consecutive partials support the same period even with little energy at f.
+    if (maxHarmonicAmp > 0 && Math.min(amps[2], amps[3], amps[4], amps[5]) >= 0.20 * maxHarmonicAmp) {
+      return candidateHz;
+    }
+
     // 1. Divisor-aware Subharmonic & Dyad Ringover Disambiguation (m in 2..8):
     // A lower multiple `d * f` can only generate `mult * f` as an overtone if `d` DIVIDES `mult`
     // (`mult % d === 0`). Coprime multiples (like `3 * f` vs `4 * f` when two adjacent 4th-tuned

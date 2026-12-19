@@ -9,11 +9,14 @@
     "bridge:build": "dotnet build bridge -c Release",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test \"tests/**/*.test.ts\"",
+    "test": "node --test \"tests/**/*.test.ts\" \"checks/*.test.ts\"",
     "eval": "node scripts/eval-pipeline.ts",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "pitchy": "^4.1.0",
     "pixi.js": "^8.17.0",
     "react": "^18.3.1",
@@ -24,6 +27,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
+    "@xmldom/xmldom": "^0.9.12",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^5.0.0",

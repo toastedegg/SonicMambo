@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Spectra } from './components/Spectra';
 import { BottomBar } from './components/BottomBar';
 import { CourseRoadmapView } from './components/CourseRoadmapView';
 import {
@@ -177,7 +178,7 @@ function writeOnboarded(): void {
 export default function App() {
   return (
     <AudioEngineProvider>
-      <AppShell />
+      {new URLSearchParams(location.search).has('legacy') ? <AppShell /> : <Spectra />}
     </AudioEngineProvider>
   );
 }
