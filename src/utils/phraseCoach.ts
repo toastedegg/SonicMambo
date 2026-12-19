@@ -125,7 +125,23 @@ export function compareAnswer(phrase: Phrase, beatMs: number, attacks: readonly 
       previous = best;
       used.add(best);
     }
-    const offset = best ? Math.round(best.ms - at) : null;
+    // A half-step bend starts below the target. Time the pick attack at
+    // the lower fret and judge the pitch only after it reaches the target.
+    let onset = best?.ms;
+    if (n.tech === 'half-bend' && best && Math.abs(best.midi - key) <= 0.5) {
+      const approach = attacks[attacks.indexOf(best) - 1];
+      if (
+        approach &&
+        !used.has(approach) &&
+        Math.abs(approach.midi - (key - 1)) <= 0.5 &&
+        Math.abs(approach.ms - at) <= clean &&
+        best.ms - approach.ms <= Math.min(160, beatMs * 0.23)
+      ) {
+        onset = approach.ms;
+        used.add(approach);
+      }
+    }
+    const offset = onset == null ? null : Math.round(onset - at);
     const sounding = best ?? held;
     const cents = sounding ? Math.round(100 * (sounding.midi - key)) : null;
     const pitch = cents != null && Math.abs(cents) <= 50;

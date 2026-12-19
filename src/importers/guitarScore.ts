@@ -155,7 +155,15 @@ export function openGuitarScore(xml: string, fallback = 'Imported riff') {
             }
             const midi = 12 * (number(value(el, 'octave'), 'octave') + 1) + pitch(el) + transpose;
             check(Number.isInteger(midi) && midi >= 40 && midi <= 88, 'Sounding pitches must be E2–E6.');
-            const label = midiToNoteLabel(midi)!;
+            // MusicXML specifies the fretted pitch. Match the bend's destination,
+            // but retain the original position for the player's hand and tab.
+            const halfBend =
+              !!first(el, 'bend') &&
+              value(el, 'bend-alter') === '1' &&
+              !first(el, 'release') &&
+              !first(el, 'pre-bend');
+            check(!halfBend || midi < 88, 'The bent pitch must be in the E2–E6 range.');
+            const label = midiToNoteLabel(midi + (halfBend ? 1 : 0))!;
             const tie = (type: string) => children(el, 'tie').some((t) => t.getAttribute('type') === type);
             check(tied === tie('stop'), 'Check the start and end of each tie.');
             if (tied) {
@@ -165,8 +173,9 @@ export function openGuitarScore(xml: string, fallback = 'Imported riff') {
             } else {
               const pos = fingering(el, midi, previous);
               previous = pos.fret;
-              const tech =
-                first(el, 'bend') && value(el, 'bend-alter') === '2' && first(el, 'release')
+              const tech = halfBend
+                ? 'half-bend'
+                : first(el, 'bend') && value(el, 'bend-alter') === '2' && first(el, 'release')
                   ? 'bend-release'
                   : first(el, 'slide')?.getAttribute('type') === 'stop'
                     ? 'slide'

@@ -10,6 +10,8 @@ import { readCalibration } from '../utils/calibrationStorage';
 import { readCourseProgress, recordCourseAttempt } from '../utils/courseProgress';
 import { savePracticeSession } from '../storage/db';
 import { StudyScore } from './StudyScore';
+import { PathHome, Wordmark } from './PathHome';
+import { PhraseGuide } from './PhraseGuide';
 import { SpectraPick } from './SpectraPick';
 import { SpectraPanels, type Panel, type Region } from './SpectraPanels';
 import { soloCourse, stageProgress, stages, titles } from '../data/leadCourse';
@@ -149,6 +151,25 @@ function MusicStand({
 export function Spectra() {
   const audio = useAudioEngineControl();
   const { subscribeFrames } = audio;
+  const [page, setPage] = useState<'home' | 'roadmap' | 'stage'>(() =>
+    params.has('course') || params.has('recording')
+      ? 'stage'
+      : route === 'roadmap'
+        ? 'roadmap'
+        : !route || ['home', 'setup', 'history', 'library'].includes(route)
+          ? 'home'
+          : 'stage',
+  );
+  const home = page !== 'stage';
+  function navigate(to: typeof page) {
+    if (page === to) return;
+    const url = new URL(location.href);
+    for (const key of ['view', 'course', 'recording']) url.searchParams.delete(key);
+    if (to !== 'home') url.searchParams.set('view', to);
+    history.pushState({ page: to }, '', url);
+    setPage(to);
+    window.scrollTo(0, 0);
+  }
   const [course, setCourse] = useState(firstSong);
   const [hasRecording, available] = useState(false);
   const [clip, setClip] = useState<ClipChoice | null>(null);
@@ -160,14 +181,14 @@ export function Spectra() {
   const [panel, setPanel] = useState<Panel | null>(
     route === 'setup' || route === 'history'
       ? route
-      : route === 'roadmap'
+      : route === 'library'
         ? 'songs'
         : route === 'practice'
           ? 'section'
           : null,
   );
   const [score, setScore] = useState(route === 'staff' || route === 'detail');
-  const [find, setFind] = useState(false);
+  const [find, setFind] = useState(true);
   const [imported, save] = useState<ReturnType<typeof openGuitarScore> | null>(null);
   const [view, show] = useState<View>(initialView);
   const [warning, warn] = useState('');
@@ -186,6 +207,33 @@ export function Spectra() {
     session.current = null;
     statusText('');
   }, []);
+  useEffect(() => {
+    const back = () => {
+      cancel();
+      setPanel(null);
+      setScore(false);
+      setClip(null);
+      const query = new URLSearchParams(location.search);
+      const name = query.get('view');
+      setPage(
+        name === 'roadmap'
+          ? 'roadmap'
+          : name === 'stage' || query.has('course') || query.has('recording')
+            ? 'stage'
+            : 'home',
+      );
+      show((previous) => ({
+        ...previous,
+        phase: 'ready',
+        beat: -1,
+        message: '',
+        active: undefined,
+        marks: '',
+      }));
+    };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, [cancel]);
   function pause() {
     cancel();
     show({ ...view, phase: 'paused', beat: -1, message: '' });
@@ -217,7 +265,7 @@ export function Spectra() {
   }, [subscribeFrames, cancel]);
   useEffect(() => {
     cancel();
-    show((prev) => ({ ...prev, phase: 'ready', message: '', beat: -1 }));
+    show((prev) => ({ ...prev, phase: 'ready', message: '', beat: -1, marks: '', active: undefined }));
   }, [audio.isListening, cancel]);
   function open(p: Panel | null) {
     if (p && p !== 'mix' && running) pause();
@@ -236,6 +284,7 @@ export function Spectra() {
     setPanel('section');
   }
   async function playClip(choice: ClipChoice) {
+    navigate('stage');
     cancel();
     const id = token.current;
     playingBack.current = true;
@@ -270,6 +319,7 @@ export function Spectra() {
     }
     cancel();
     const id = token.current;
+    navigate('stage');
     playingBack.current = selection.mode === 'demo';
     warn('');
     setPanel(null);
@@ -342,6 +392,7 @@ export function Spectra() {
     }
   }
   function select(r: Region, play: boolean, hunt: boolean) {
+    navigate('stage');
     setFind(hunt);
     cancel();
     setRegion(r);
@@ -379,6 +430,7 @@ export function Spectra() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
+        home ||
         panel ||
         e.repeat ||
         e.altKey ||
@@ -393,6 +445,7 @@ export function Spectra() {
         toggle();
       }
       if (e.key.toLowerCase() === 'r') replay();
+      if (!score && e.key.toLowerCase() === 'h') session.current?.hearTarget();
       if (e.key === 'Escape' && running) pause();
     };
     window.addEventListener('keydown', onKey);
@@ -400,9 +453,12 @@ export function Spectra() {
   });
   const input = audio.isListening;
   const answering = ['find', 'answer', 'recall'].includes(view.phase);
-  const signal = () => {
+  const guitarLevel = () => {
     const det = audio.detectionRef.current;
-    if (input && answering) return performance.now() - det.timestamp < 130 ? Math.min(1, det.rms * 13) : 0;
+    return performance.now() - det.timestamp < 130 ? Math.min(1, det.rms * 13) : 0;
+  };
+  const signal = () => {
+    if (input && answering) return guitarLevel();
     return running ? ((clip ? deck.current : band.current)?.level ?? 0) : 0;
   };
   const ending = view.phase === 'done' || view.phase === 'paused';
@@ -414,170 +470,199 @@ export function Spectra() {
   const songTitle = clip ? '万能青年旅店 · 狗尿馆' : course.title;
   return (
     <main className="spectra">
-      <div className={'instrument' + (score ? ' reading' : '')}>
-        <header className="sm-head">
-          <div className="sm-brand">
-            <svg className="sm-logo" viewBox="0 0 100 100" aria-hidden="true">
-              <use href="/favicon.svg#mambo-foil" />
-            </svg>
-            <span>Sonic Mambo</span>
-          </div>
-          <button
-            className="song"
-            onClick={() => open('songs')}
-            title="Course and music library"
-            aria-label={'Open course and library · ' + songTitle}
-          >
-            <span>{songTitle}</span>
-            <Icon name="arrow" />
-          </button>
-          {clip ? (
-            <button className="scorekey" onClick={() => open('recording')}>
-              Sections
-            </button>
-          ) : (
-            <button className="scorekey" onClick={() => setScore(!score)} aria-pressed={score}>
-              <Icon name="score" />
-              {score ? 'By ear' : 'Score'}
-            </button>
-          )}
-        </header>
-        <SpectraPick level={signal} />
-        {score ? (
-          <MusicStand
-            key={course.id}
-            course={course}
-            bar={view.bar}
-            play={demo}
-            select={(n) => {
-              pause();
-              setRegion({ first: n, last: n, mode: 'repeat' });
-              setPanel('section');
-            }}
-          />
-        ) : (
-          <div className="ear">
+      {home ? (
+        <PathHome
+          roadmap={page === 'roadmap'}
+          navigate={(map) => navigate(map ? 'roadmap' : 'home')}
+          open={open}
+          connected={input}
+          start={playStage}
+        />
+      ) : (
+        <div className={'instrument' + (score ? ' reading' : '')}>
+          <header className="sm-head">
             <button
-              className="eyeline"
-              onClick={() => open(clip ? 'recording' : courseView ? 'songs' : 'section')}
-              title={courseView && !clip ? 'View course stages' : 'Choose section and practice mode'}
+              className="back-path"
+              aria-label="Back to learning path"
+              title="Learning path"
+              onClick={() => {
+                cancel();
+                navigate('roadmap');
+                setScore(false);
+                show(ready(region.first));
+              }}
             >
-              <span className="micro" aria-hidden="true">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <b key={i} />
-                ))}
-              </span>
-              {clip ? (
-                <span>{clips[clip.index].name}</span>
-              ) : view.stage && view.stages ? (
-                <span>
-                  Stage {two(view.stage)} <span className="index">/ {two(view.stages)}</span>
-                  {view.step === 'recall'
-                    ? ' · Memory'
-                    : view.step === 'cue'
-                      ? ' · First note'
-                      : view.step === 'join'
-                        ? ' · Together'
-                        : ''}
-                </span>
-              ) : (
-                <span>
-                  {view.phase === 'recall' ? 'Memory' : running && playingBack.current ? 'Bar' : 'Phrase'}{' '}
-                  {two(view.bar)} <span className="index">/ {two(course.totalBars)}</span>
-                </span>
-              )}
-            </button>
-            <h1 aria-live="polite" className={'call ' + view.phase}>
-              <span>{labels[view.phase]}</span>
-            </h1>
-            <div className="aside">
-              {clip ? (
-                <span>Full mix · self-check</span>
-              ) : view.message ? (
-                <span role="status">{view.message}</span>
-              ) : (
-                (!running || (!input && !playingBack.current)) && (
-                  <button className="connect" onClick={() => open('input')}>
-                    <i className={input ? 'connected' : ''} />
-                    {input ? 'Input on' : running ? 'Input off · Connect' : 'Connect guitar'}
-                  </button>
-                )
-              )}
-            </div>
-          </div>
-        )}
-        <footer className="sm-foot">
-          <div className="transport">
-            <button className="clay" aria-label="Replay phrase" title="Replay phrase (R)" onClick={replay}>
-              <Icon name="replay" />
+              <Wordmark />
             </button>
             <button
-              className="clay primary"
-              aria-label={running ? 'Pause' : score ? 'Hear selection' : 'Play'}
-              title={running ? 'Pause' : 'Play'}
-              onClick={toggle}
+              className="song"
+              onClick={() => open('songs')}
+              title="Course and music library"
+              aria-label={'Open course and library · ' + songTitle}
             >
-              <Icon name={running ? 'pause' : 'play'} />
+              <span>{songTitle}</span>
+              <Icon name="arrow" />
             </button>
-            <button
-              className="clay"
-              aria-label="Sound settings"
-              title="Sound settings"
-              onClick={() => open(clip ? 'recording' : 'mix')}
-            >
-              <Icon name="mix" />
-            </button>
-          </div>
-          {clip ? (
-            <>
-              <button className="clip-mode" onClick={() => open('recording')}>
-                {clip.mode === 'trade' ? 'Listen & answer' : clip.mode === 'loop' ? 'Loop' : 'Listen once'}{' '}
-                <Icon name="arrow" />
+            {clip ? (
+              <button className="scorekey" onClick={() => open('recording')}>
+                Sections
               </button>
-              <div className="meter">{(clips[clip.index].to - clips[clip.index].from).toFixed(1)} s</div>
-            </>
+            ) : (
+              <button className="scorekey" onClick={() => setScore(!score)} aria-pressed={score}>
+                <Icon name="score" />
+                {score ? 'By ear' : 'Score'}
+              </button>
+            )}
+          </header>
+          <SpectraPick level={signal} connected={input && !score} />
+          {score ? (
+            <MusicStand
+              key={course.id}
+              course={course}
+              bar={view.bar}
+              play={demo}
+              select={(n) => {
+                pause();
+                setRegion({ first: n, last: n, mode: 'repeat' });
+                setPanel('section');
+              }}
+            />
           ) : (
-            <>
-              <div className="tempo">
-                <button
-                  disabled={bpm <= 40}
-                  onClick={() => {
-                    setBpm((b) => Math.max(40, b - 2));
-                    if (running) statusText('Tempo changes next round');
-                  }}
-                  aria-label="Slow down"
-                >
-                  <Icon name="minus" />
-                </button>
-                <span className="rate">
-                  {bpm} <small>BPM</small>
+            <div className="ear">
+              <button
+                className="eyeline"
+                onClick={() => open(clip ? 'recording' : courseView ? 'songs' : 'section')}
+                title={courseView && !clip ? 'View course stages' : 'Choose section and practice mode'}
+              >
+                <span className="micro" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <b key={i} />
+                  ))}
                 </span>
-                <button
-                  disabled={bpm >= 200}
-                  onClick={() => {
-                    setBpm((b) => Math.min(200, b + 2));
-                    if (running) statusText('Tempo changes next round');
-                  }}
-                  aria-label="Speed up"
-                >
-                  <Icon name="plus" />
-                </button>
+                {clip ? (
+                  <span>{clips[clip.index].name}</span>
+                ) : view.stage && view.stages ? (
+                  <span>
+                    Stage {two(view.stage)} <span className="index">/ {two(view.stages)}</span>
+                    {view.step === 'recall'
+                      ? ' · Memory'
+                      : view.step === 'cue'
+                        ? ' · First note'
+                        : view.step === 'join'
+                          ? ' · Together'
+                          : ''}
+                  </span>
+                ) : (
+                  <span>
+                    {view.phase === 'recall' ? 'Memory' : running && playingBack.current ? 'Bar' : 'Phrase'}{' '}
+                    {two(view.bar)} <span className="index">/ {two(course.totalBars)}</span>
+                  </span>
+                )}
+              </button>
+              <h1 aria-live="polite" className={'call ' + view.phase}>
+                <span>{labels[view.phase]}</span>
+              </h1>
+              {!clip && region.mode !== 'backing' && (
+                <PhraseGuide
+                  course={course}
+                  region={region}
+                  view={view}
+                  listen={() => session.current?.hearTarget()}
+                />
+              )}
+              <div className="aside">
+                {clip ? (
+                  <span>Full mix · self-check</span>
+                ) : view.message ? (
+                  <span role="status">{view.message}</span>
+                ) : (
+                  (!running || (!input && !playingBack.current)) && (
+                    <button className="connect" onClick={() => open('input')}>
+                      <i className={input ? 'connected' : ''} />
+                      {input
+                        ? `Input on · Amp ${audio.ampSettings.enabled ? 'on' : 'off'}`
+                        : running
+                          ? 'Input off · Connect'
+                          : 'Connect guitar'}
+                    </button>
+                  )
+                )}
               </div>
-              <div className="meter" aria-label="Four beats per bar">
-                <span>4/4</span>
-                {[0, 1, 2, 3].map((n) => (
-                  <i key={n} className={view.beat === n && !ending ? 'lit' : ''} />
-                ))}
-              </div>
-            </>
+            </div>
           )}
-        </footer>
-        {(warning || status) && (
-          <div className="sound-note" role="status">
-            {warning || status}
-          </div>
-        )}
-      </div>
+          <footer className="sm-foot">
+            <div className="transport">
+              <button className="clay" aria-label="Replay phrase" title="Replay phrase (R)" onClick={replay}>
+                <Icon name="replay" />
+              </button>
+              <button
+                className="clay primary"
+                aria-label={running ? 'Pause' : score ? 'Hear selection' : 'Play'}
+                title={running ? 'Pause' : 'Play'}
+                onClick={toggle}
+              >
+                <Icon name={running ? 'pause' : 'play'} />
+              </button>
+              <button
+                className="clay"
+                aria-label="Sound settings"
+                title="Sound settings"
+                onClick={() => open(clip ? 'recording' : 'mix')}
+              >
+                <Icon name="mix" />
+              </button>
+            </div>
+            {clip ? (
+              <>
+                <button className="clip-mode" onClick={() => open('recording')}>
+                  {clip.mode === 'trade' ? 'Listen & answer' : clip.mode === 'loop' ? 'Loop' : 'Listen once'}{' '}
+                  <Icon name="arrow" />
+                </button>
+                <div className="meter">{(clips[clip.index].to - clips[clip.index].from).toFixed(1)} s</div>
+              </>
+            ) : (
+              <>
+                <div className="tempo">
+                  <button
+                    disabled={bpm <= 40}
+                    onClick={() => {
+                      setBpm((b) => Math.max(40, b - 2));
+                      if (running) statusText('Tempo changes next round');
+                    }}
+                    aria-label="Slow down"
+                  >
+                    <Icon name="minus" />
+                  </button>
+                  <span className="rate">
+                    {bpm} <small>BPM</small>
+                  </span>
+                  <button
+                    disabled={bpm >= 200}
+                    onClick={() => {
+                      setBpm((b) => Math.min(200, b + 2));
+                      if (running) statusText('Tempo changes next round');
+                    }}
+                    aria-label="Speed up"
+                  >
+                    <Icon name="plus" />
+                  </button>
+                </div>
+                <div className="meter" aria-label="Four beats per bar">
+                  <span>4/4</span>
+                  {[0, 1, 2, 3].map((n) => (
+                    <i key={n} className={view.beat === n && !ending ? 'lit' : ''} />
+                  ))}
+                </div>
+              </>
+            )}
+          </footer>
+          {(warning || status) && (
+            <div className="sound-note" role="status">
+              {warning || status}
+            </div>
+          )}
+        </div>
+      )}
       {panel && (
         <SpectraPanels
           panel={panel}

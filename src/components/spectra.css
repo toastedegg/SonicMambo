@@ -325,6 +325,15 @@ body:has(.spectra) {
   place-items: center;
   container-type: size;
 }
+.spectra .input-ripple {
+  position: absolute;
+  width: 156%;
+  mask-image: linear-gradient(to right, transparent 19%, black 43%);
+  height: 53%;
+  top: 23.5%;
+  left: -28%;
+  pointer-events: none;
+}
 .spectra .pick-shell {
   position: relative;
   width: min(66cqw, 56cqh);
@@ -719,6 +728,33 @@ body:has(.spectra) {
 .sp-options .upload:hover {
   background: #fff7ed;
 }
+.sp-options .amp-monitor {
+  display: grid;
+  gap: 8px;
+  padding-block: 10px 14px;
+  border-block: 1px solid #ffffff20;
+}
+.sp-options .amp-monitor label:first-child {
+  font-weight: 650;
+  min-height: 42px;
+  cursor: pointer;
+}
+.sp-options .amp-monitor input[role='switch'] {
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 13px, #fff 9px, transparent 10px), #514f65;
+  cursor: pointer;
+}
+.sp-options .amp-monitor input[role='switch']:checked {
+  background: radial-gradient(circle at 31px, #171824 9px, transparent 10px), #96f5d4;
+}
+@media (forced-colors: active) {
+  .sp-options .amp-monitor input[role='switch'] {
+    appearance: auto;
+  }
+}
 .sp-options button:disabled {
   opacity: 0.35;
   cursor: default;
@@ -963,6 +999,11 @@ body:has(.spectra) {
     transform: translateX(-50%);
     padding-top: 9px;
   }
+  .spectra .input-ripple {
+    width: 136%;
+    mask-image: none;
+    left: -18%;
+  }
   .spectra .field {
     top: 57.5%;
     height: min(42%, 80vw);
@@ -1057,4 +1098,193 @@ body:has(.spectra) {
   .spectra .instrument * {
     transition: none !important;
   }
+}
+
+.spectra .phrase-guide {
+  margin-top: clamp(25px, 5dvh, 54px);
+  width: min(43vw, 600px);
+}
+.spectra .anchors {
+  font-size: clamp(14px, 1.17vw, 18px);
+  color: #cdc9db;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.spectra .anchors span {
+  color: #d4f4ff;
+  font-weight: 600;
+}
+.spectra .note-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 0.6vw, 11px);
+  margin: 14px 0 0;
+  max-width: 100%;
+}
+.spectra .note-slot {
+  width: clamp(31px, 3.25vw, 50px);
+  height: clamp(33px, 3.25vw, 50px);
+  border: 1px solid #c7c8f457;
+  background: #b7bbff0a;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-size: clamp(16px, 1.5vw, 22px);
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.spectra .note-slot.endpoint {
+  font-weight: 650;
+  color: #d8f2ff;
+  border-color: #b3d3ee90;
+  background: #a5aff31c;
+  min-width: 30px;
+  font-size: clamp(14px, 1.19vw, 18px);
+}
+.spectra .note-slot.bent {
+  flex: none;
+  width: clamp(65px, 6vw, 87px);
+}
+.spectra .note-slot sup {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #20243b;
+  color: #d7f5ff;
+  font-size: 14px;
+  width: 19px;
+  height: 19px;
+}
+.spectra .note-slot[aria-current] {
+  border-color: #c8ffff;
+  box-shadow: 0 0 14px #70c9ff44;
+  background-color: #6ca4d42c;
+}
+.spectra .note-slot[data-state='✓'] {
+  background-color: #bdfbf1;
+  color: #141525;
+  border-color: #bdfbf1;
+}
+.spectra .note-slot:is([data-state='↑'], [data-state='↓'], [data-state='◷']) {
+  color: #ffe0ae;
+  border-color: #edbf89;
+  background-color: #ffc38e19;
+}
+.spectra .note-row.compact {
+  gap: 4px;
+}
+.spectra .compact .note-slot {
+  height: 32px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.spectra .phrase-guide small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.spectra .ear:has(.phrase-guide) .aside {
+  padding-top: 14px;
+  width: min(43vw, 545px);
+}
+.spectra .ear:has(.phrase-guide) .call {
+  white-space: normal;
+  font-size: clamp(55px, min(9.5vw, 14vh), 148px);
+  word-spacing: 0.09em;
+}
+.spectra .ear:has(.phrase-guide) {
+  transform: translateY(-2.8vh);
+}
+@media (max-width: 680px) {
+  .spectra .ear:has(.phrase-guide) {
+    transform: none;
+    margin-top: clamp(46px, 6dvh, 70px);
+  }
+  .spectra .ear:has(.phrase-guide) .call {
+    font-size: clamp(41px, min(14vw, 8.2dvh), 74px);
+  }
+  .spectra .phrase-guide {
+    margin: clamp(14px, 2.6dvh, 26px) auto 0;
+    width: 91vw;
+  }
+  .spectra .anchors {
+    font-size: clamp(12px, 3.45vw, 15px);
+  }
+  .spectra .note-row {
+    justify-content: center;
+    gap: 6px;
+    margin-top: 11px;
+  }
+  .spectra .note-row.compact {
+    gap: 3px;
+  }
+  .spectra .note-slot {
+    width: 9vw;
+    height: min(9.3vw, 42px);
+    border-radius: 8px;
+  }
+  .spectra .ear:has(.phrase-guide) .aside {
+    width: 90vw;
+    padding-top: 10px;
+  }
+  .spectra .instrument:has(.phrase-guide) .field {
+    top: 63%;
+    height: min(34%, 73vw);
+  }
+}
+@media (max-width: 680px) and (max-height: 735px) {
+  .spectra .instrument:has(.phrase-guide) .field {
+    top: 64%;
+    height: 25%;
+  }
+  .spectra .ear:has(.phrase-guide) .eyeline {
+    min-height: 32px;
+  }
+  .spectra .ear:has(.phrase-guide) .aside {
+    font-size: 13px;
+    padding-top: 4px;
+  }
+  .spectra .phrase-guide {
+    margin-top: 12px;
+  }
+  .spectra .note-row {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 550px) and (min-width: 681px) {
+  .spectra .phrase-guide {
+    margin-top: 16px;
+  }
+  .spectra .note-row {
+    margin-top: 7px;
+  }
+  .spectra .ear:has(.phrase-guide) .eyeline {
+    min-height: 30px;
+  }
+  .spectra .ear:has(.phrase-guide) .aside {
+    padding-top: 6px;
+  }
+}
+
+.spectra .note-slot .hear-target {
+  position: absolute;
+  inset: -3px;
+  z-index: 2;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  border-radius: inherit;
+  cursor: pointer;
+}
+.spectra .note-slot .hear-target:hover {
+  background-color: #c8ffff14;
+}
+.spectra .note-slot sup {
+  pointer-events: none;
 }

@@ -112,6 +112,7 @@ public sealed unsafe class AsioHost : IDisposable
     private int _totalCreatedBuffers = 0;
     private int _numInputBuffers = 0;
     private int _numOutputBuffers = 0;
+    private MonitorMirror? _mirror;
     private int _inSampleType = AsioSampleType.Int32LSB;
     private int _outSampleType = AsioSampleType.Int32LSB;
     private bool _supportsOutputReady = false;
@@ -337,6 +338,19 @@ public sealed unsafe class AsioHost : IDisposable
 
             _supportsOutputReady = fnOutputReady(_iasio) == ASE_OK;
 
+            if (Program.MirrorDevice is int device)
+            {
+                try
+                {
+                    _mirror = new MonitorMirror(device, (int)Math.Round(SampleRate));
+                    Console.WriteLine($"[+] Mirroring stereo output to Windows device {device}.");
+                }
+                catch (Exception e)
+                {
+                    Console.Error.WriteLine($"Mirror unavailable ({e.Message}). ASIO output is unchanged.");
+                }
+            }
+
             int startErr = fnStart(_iasio);
             if (startErr != ASE_OK)
             {
@@ -426,6 +440,8 @@ public sealed unsafe class AsioHost : IDisposable
         if (_iasio != IntPtr.Zero)
         {
             try { fnStop(_iasio); } catch { }
+            _mirror?.Dispose();
+            _mirror = null;
             try { fnDisposeBuffers(_iasio); } catch { }
             try { fnRelease(_iasio); } catch { }
             _iasio = IntPtr.Zero;
@@ -528,6 +544,7 @@ public sealed unsafe class AsioHost : IDisposable
             new Span<float>(fIn1, n).Clear();
 
         _audioCore.ProcessAsioBlock(fIn0, fIn1, fOutL, fOutR, n);
+        _mirror?.Write(fOutL, fOutR, n);
 
         if (outPtrL != IntPtr.Zero)
             WriteFloatToSamples(fOutL, outPtrL, n, _outSampleType);

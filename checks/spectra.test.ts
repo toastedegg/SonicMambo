@@ -38,8 +38,9 @@ test('MusicXML maps octave guitar, gaps, harmony, Chinese parts and sections', (
   );
   assert.deepEqual(
     solo.notes.map((n) => n.fret),
-    [15, 14, 12, 15, 14, 12, 10],
+    [14, 14, 12, 15, 14, 12, 10],
   );
+  assert.equal(solo.notes[0].tech, 'half-bend');
   assert.equal(solo.notes[6].durationBeats, 2.5);
 });
 test('invalid or ambiguous MusicXML cannot silently change the phrase', () => {
@@ -199,7 +200,7 @@ test('audio clock schedules a count, preserves batched capture timestamps and le
   });
   runTo(answerAt + 4 * beat + 210);
   assert.deepEqual(results, ['clear']);
-  assert(views.some((v) => v.phase === 'answer'));
+  assert(views.some((v) => v.phase === 'answer' && v.marks?.trim() === '✓✓✓✓✓✓✓'));
   assert(!sounds.some((s) => s.hit.channel === 'lead' && s.at >= answerAt / 1000));
   runTo(110 + 12 * beat + 10);
   assert(Math.abs(sounds.filter((s) => s.hit.channel === 'lead')[7].at - (110 + 12 * beat) / 1000) < 0.00001);
@@ -210,12 +211,28 @@ test('audio clock schedules a count, preserves batched capture timestamps and le
   hunt.startPlaying();
   runTo(answerAt + 50);
   assert.equal(views.at(-1)?.phase, 'find');
+  const heard = sounds.length;
+  hunt.hearTarget();
+  assert.equal(sounds.length, heard + 1);
+  assert.equal(sounds.at(-1)?.hit.key, 79);
+  assert.equal(sounds.at(-1)?.hit.tech, 'half-bend');
+  for (const [key, arrow] of [
+    [76, '↑'],
+    [81, '↓'],
+  ] as const) {
+    clock += 0.016;
+    hunt.receive(frame(clock * 1000, key), 0);
+    tick();
+    assert.equal(views.at(-1)?.marks, arrow);
+    assert.equal(views.at(-1)?.active, 0);
+  }
   for (const key of keys) {
     for (let j = 0; j < 11; j++) {
       clock += 0.016;
       hunt.receive(frame(clock * 1000, key), 0);
       tick();
     }
+    assert.equal(views.at(-1)?.marks, '✓'.repeat(keys.indexOf(key) + 1));
   }
   runTo(clock * 1000 + 800);
   assert.equal(views.at(-1)?.phase, 'done');
@@ -397,4 +414,19 @@ test('the linked solo fades the guide, repairs only the missed answer, then chec
   assert.deepEqual(checkpoints, [1, 2, 3]);
   assert.equal(phase, 'done');
   assert.equal(done, true);
+});
+test('half-step approach keeps its pick attack, and the bent destination must sound', () => {
+  const play = (reach: boolean) => {
+    const a = new Answer();
+    keys.forEach((key, i) => {
+      for (let t = 0; t < 155; t += 10) {
+        const ms = (i * beat) / 4 + t;
+        a.push(ms, frame(ms, i === 0 && (!reach || t < 90) ? key - 1 : key), 0);
+      }
+    });
+    return a.review(phrase, beat);
+  };
+  assert.equal(play(true).notes[0].timingOffsetMs, 0);
+  assert.equal(play(true).kind, 'clear');
+  assert.equal(play(false).kind, 'pitch');
 });

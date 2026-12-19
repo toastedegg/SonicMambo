@@ -12,9 +12,9 @@
   <part id="G1">
     <measure number="1">
       <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>
-      <direction><sound tempo="60"/></direction>
+      <direction><sound tempo="76"/></direction>
       <harmony><root><root-step>D</root-step></root><kind>major</kind></harmony>
-      <note><pitch><step>G</step><octave>6</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>1</string><fret>15</fret></technical></notations></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>6</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>1</string><fret>14</fret><bend><bend-alter>1</bend-alter></bend></technical></notations></note>
       <note><pitch><step>F</step><alter>1</alter><octave>6</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>1</string><fret>14</fret></technical></notations></note>
       <note><pitch><step>E</step><octave>6</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>1</string><fret>12</fret></technical></notations></note>
       <note><pitch><step>D</step><octave>6</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>2</string><fret>15</fret></technical></notations></note>
@@ -27,7 +27,7 @@
   <part id="G2">
     <measure number="1">
       <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>
-      <direction><sound tempo="60"/></direction>
+      <direction><sound tempo="76"/></direction>
       <harmony><root><root-step>D</root-step></root><kind>major</kind></harmony>
       <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type><notations><technical><string>4</string><fret>0</fret></technical></notations></note>
       <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>4</string><fret>2</fret></technical></notations></note>
@@ -40,7 +40,7 @@
   <part id="G3">
     <measure number="1">
       <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>
-      <direction><sound tempo="60"/></direction>
+      <direction><sound tempo="76"/></direction>
       <harmony><root><root-step>D</root-step></root><kind>major</kind></harmony>
       <note><pitch><step>C</step><alter>1</alter><octave>5</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>2</string><fret>2</fret></technical></notations></note>
       <note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><type>16th</type><notations><technical><string>2</string><fret>3</fret></technical></notations></note>

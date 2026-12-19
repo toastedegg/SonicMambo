@@ -71,6 +71,7 @@ public sealed class MpmPitchEngine
     public void Reset()
     {
         Array.Clear(_ring);
+        Array.Clear(_frame);
         _ringWrite = 0;
         _filled = 0;
         _sinceHop = 0;
@@ -128,6 +129,37 @@ public sealed class MpmPitchEngine
         }
 
         return results;
+    }
+
+    public float CopyScope(Span<float> dest, double sampleRate)
+    {
+        if (dest.IsEmpty) return 0f;
+        if (sampleRate <= 0 || !double.IsFinite(sampleRate))
+        {
+            dest.Clear();
+            return 0f;
+        }
+
+        double wanted = sampleRate * 0.024;
+        int windowSamples = wanted >= FrameSize ? FrameSize : Math.Max(1, (int)Math.Round(wanted));
+        int offset = FrameSize - windowSamples;
+        int bins = dest.Length;
+
+        for (int i = 0; i < bins; i++)
+        {
+            int start = (int)((long)i * windowSamples / bins);
+            int end = (int)((long)(i + 1) * windowSamples / bins);
+            if (end <= start) end = start + 1;
+
+            float sum = 0f;
+            for (int j = start; j < end; j++)
+            {
+                sum += _frame[offset + j];
+            }
+            dest[i] = sum / (end - start);
+        }
+
+        return (float)(sampleRate * bins / windowSamples);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

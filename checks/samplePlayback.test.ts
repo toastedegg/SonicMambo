@@ -52,7 +52,15 @@ function guitar(key: number) {
 
 test('all sampler anchors reference installed, nonempty local files', () => {
   for (const [instrument, keys] of Object.entries(anchors)) {
-    for (const key of keys) assert(readFileSync('public/band/' + instrument + key + '.mp3').length > 500);
+    for (const key of keys) {
+      const path = 'public/band/' + instrument + key;
+      const main = readFileSync(path + '.mp3');
+      assert(main.length > 500);
+      if (['clean', 'drive', 'kit'].includes(instrument)) {
+        const second = readFileSync(path + 'b.mp3');
+        assert(second.length > 500 && !second.equals(main), path + ' needs a distinct alternate take');
+      }
+    }
   }
 });
 

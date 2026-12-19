@@ -2,12 +2,13 @@ import { asioBridgeClient } from './asioBridgeClient.ts';
 import type { BandMix, Hit, Instrument } from './arrangement.ts';
 import { midiToFrequency } from '../utils/noteFromFrequency.ts';
 
-const guitar = [40, 44, 48, 52, 55, 59, 62, 66, 69, 73, 76, 80, 84];
+const guitar = [40, 41, 45, 48, 50, 52, 55, 59, 61, 64, 67, 71, 72, 74, 77, 80, 82, 85];
+const doubled = new Set<Instrument>(['clean', 'drive', 'kit']);
 export const anchors: Record<Instrument, number[]> = {
   clean: guitar,
   drive: guitar,
-  bass: [28, 32, 36, 40, 44, 48],
-  chop: guitar.slice(2, 10),
+  bass: Array.from({ length: 12 }, (_, i) => 28 + i),
+  chop: [48, 52, 55, 59, 62, 66, 69, 73],
   kit: [36, 37, 38, 40, 42, 46, 49, 51],
 };
 interface Sample {
@@ -44,32 +45,82 @@ export function analyzeSample(buffer: AudioBuffer): Sample {
   return { buffer, peak, offset: Math.max(0, first / buffer.sampleRate - 0.0015) };
 }
 
+const primaryKeys = Object.entries(anchors).flatMap(([name, keys]) => keys.map((key) => name + key));
+const altKeys = [...doubled].flatMap((name) => anchors[name].map((key) => name + key + 'b'));
+
 class SampleBank {
   samples = new Map<string, Sample>();
   loading: Promise<void> | null = null;
+  altLoading: Promise<void> | null = null;
+  private async fetchOne(ctx: AudioContext, key: string, signal: AbortSignal) {
+    if (this.samples.has(key) || ctx.state === 'closed') return;
+    const res = await fetch('/band/' + key + '.mp3', { signal });
+    if (!res.ok) throw Error(key);
+    const buf = await res.arrayBuffer();
+    const data = await ctx.decodeAudioData(buf);
+    this.samples.set(key, analyzeSample(data));
+  }
   async load(ctx: AudioContext) {
     if (this.loading) return this.loading;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8500);
-    const keys = Object.entries(anchors).flatMap(([name, keys]) => keys.map((key) => name + key));
     this.loading = Promise.allSettled(
-      keys
-        .filter((k) => !this.samples.has(k))
-        .map(async (k) => {
-          const res = await fetch('/band/' + k + '.mp3', { signal: controller.signal });
-          if (!res.ok) throw Error(k);
-          const data = await ctx.decodeAudioData(await res.arrayBuffer());
-          this.samples.set(k, analyzeSample(data));
-        }),
+      primaryKeys.filter((k) => !this.samples.has(k)).map((k) => this.fetchOne(ctx, k, controller.signal)),
     ).then(() => {
       clearTimeout(timer);
       this.loading = null;
+      this.loadAlternates(ctx);
     });
     return this.loading;
   }
+  private loadAlternates(ctx: AudioContext, concurrency = 2) {
+    if (this.altLoading || ctx.state === 'closed') return;
+    const queue = altKeys.filter((k) => !this.samples.has(k));
+    if (!queue.length) return;
+    const worker = async () => {
+      while (queue.length && ctx.state !== 'closed') {
+        const key = queue.shift()!;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8500);
+        try {
+          await this.fetchOne(ctx, key, controller.signal);
+        } catch {
+          // Optional alternate take; primary take remains playable.
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    };
+    this.altLoading = Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker)).then(
+      () => {
+        this.altLoading = null;
+      },
+    );
+  }
+  pick(instrument: Instrument, key: number, alternate: boolean, lastTake: Map<string, number>) {
+    const canDouble = doubled.has(instrument);
+    const candidates = (instrument === 'kit' ? [key] : anchors[instrument]).filter(
+      (r) => this.samples.has(instrument + r) || (canDouble && this.samples.has(instrument + r + 'b')),
+    );
+    if (!candidates.length) return undefined;
+    const root = candidates.reduce((a, b) => (Math.abs(b - key) < Math.abs(a - key) ? b : a));
+    const id = instrument + root;
+    const first = this.samples.get(id);
+    const second = canDouble ? this.samples.get(id + 'b') : undefined;
+    if (first && second && alternate) {
+      const next = lastTake.get(id) === 0 ? 1 : 0;
+      lastTake.set(id, next);
+      return { root, sample: next === 1 ? second : first };
+    }
+    if (first) {
+      if (canDouble) lastTake.set(id, 0);
+      return { root, sample: first };
+    }
+    if (canDouble) lastTake.set(id, 1);
+    return { root, sample: second! };
+  }
 }
 const bank = new SampleBank();
-const sampleCount = Object.values(anchors).reduce((n, keys) => n + keys.length, 0);
 
 // Separate from the dry capture context. A native input may own the interface
 // while samples play on the browser's output. Native synthesis remains selectable.
@@ -79,6 +130,7 @@ export class SampleBand {
   private tap?: AnalyserNode;
   private delay?: DelayNode;
   private active = new Set<AudioScheduledSourceNode>();
+  private lastTake = new Map<string, number>();
   private data = new Float32Array(512);
   private native = false;
   private disposed = false;
@@ -134,7 +186,9 @@ export class SampleBand {
       lp.frequency.value = 3100;
       this.delay.connect(lp).connect(slap).connect(this.bus);
     }
-    return bank.samples.size === sampleCount ? '' : 'Some samples unavailable · using synth fallback';
+    return primaryKeys.every((k) => bank.samples.has(k))
+      ? ''
+      : 'Some samples unavailable · using backup sounds';
   }
   stop() {
     if (this.native) asioBridgeClient.clearVoices();
@@ -183,11 +237,17 @@ export class SampleBand {
     }
     const ctx = this.context;
     const time = Math.max(when, ctx.currentTime);
-    const root = anchors[instrument].reduce((a, b) => (Math.abs(b - key) < Math.abs(a - key) ? b : a));
-    const sample = bank.samples.get(instrument + root);
+    const picked = bank.pick(instrument, key, channel === 'lead' || instrument === 'kit', this.lastTake);
+    const sample = picked?.sample;
+    const root = picked?.root ?? key;
+    const isGuitar = instrument === 'clean' || instrument === 'drive';
+    const releaseTail = isGuitar ? 0.055 : 0.014;
     const volume = instrument === 'kit' ? kitVolume[key] : volumes[instrument];
     const gain = ctx.createGain();
-    const end = time + duration;
+    // Let acoustic drums and cymbals ring over the following beat.
+    const end =
+      time +
+      (sample && instrument === 'kit' && key !== 46 ? sample.buffer.duration - sample.offset : duration);
     let voice: AudioScheduledSourceNode;
     if (sample) {
       const src = ctx.createBufferSource();
@@ -197,6 +257,10 @@ export class SampleBand {
       if (hit.tech?.includes('slide')) {
         src.detune.setValueAtTime(100 * (hit.approach ?? -2), time);
         src.detune.linearRampToValueAtTime(0, time + Math.min(0.098, duration * 0.5));
+      }
+      if (hit.tech === 'half-bend') {
+        src.detune.setValueAtTime(-100, time);
+        src.detune.linearRampToValueAtTime(0, time + Math.min(0.085, duration * 0.4));
       }
       if (hit.tech === 'bend-release') {
         src.detune.setValueAtTime(0, time + 0.14 * duration);
@@ -209,10 +273,12 @@ export class SampleBand {
           src.detune.linearRampToValueAtTime(15 * Math.sin((t - time - 0.16) * 33), t);
       }
       const level = (volume * vel) / sample.peak;
+      const attackEnd = time + (hit.tech === 'hammer' ? 0.023 : 0.001);
+      const releaseStart = Math.max(attackEnd, end - Math.min(isGuitar ? 0.045 : 0.04, duration * 0.3));
       gain.gain.setValueAtTime(0, time);
-      gain.gain.linearRampToValueAtTime(level, time + (hit.tech === 'hammer' ? 0.023 : 0.001));
-      gain.gain.setValueAtTime(level, end - Math.min(0.04, duration * 0.3));
-      gain.gain.linearRampToValueAtTime(0, end + 0.014);
+      gain.gain.linearRampToValueAtTime(level, attackEnd);
+      gain.gain.setValueAtTime(level, releaseStart);
+      gain.gain.linearRampToValueAtTime(0, end + releaseTail);
       src.start(time, sample.offset + (hit.tech === 'hammer' || hit.tech === 'slide' ? 0.035 : 0));
     } else {
       const osc = ctx.createOscillator();
@@ -244,6 +310,6 @@ export class SampleBand {
       gain.disconnect();
       pan.disconnect();
     };
-    voice.stop(end + 0.02);
+    voice.stop(end + releaseTail + 0.006);
   }
 }

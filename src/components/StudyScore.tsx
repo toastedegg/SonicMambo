@@ -969,7 +969,7 @@ function CoupledSystemSvg({
                 fontSize="13"
                 fill={tabDigitFill}
               >
-                {note.fret}
+                {note.fret}{note.tech === 'half-bend' ? '↗' : ''}
               </text>
             </g>
 

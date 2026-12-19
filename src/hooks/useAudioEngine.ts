@@ -444,6 +444,9 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
   );
 
   const stop = useCallback(() => {
+    if(isListeningRef.current && asioBridgeClient.isAsioActive()) {
+      asioBridgeClient.sendAmpSettings({ ...ampSettingsRef.current, enabled: false });
+    }
     isListeningRef.current = false;
     startingPromiseRef.current = null;
 

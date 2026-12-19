@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { GuitarScope } from './GuitarScope';
 
 function grain() {
   const c = document.createElement('canvas');
@@ -20,15 +21,23 @@ function grain() {
   g.putImageData(bits, 0, 0);
   return 'url("' + c.toDataURL() + '")';
 }
-export function SpectraPick({ level }: { level: () => number }) {
+
+type PickProps = { level?: () => number; connected?: boolean };
+
+export function SpectraPick({ level, connected }: PickProps) {
+  const animated = !!level;
   const shell = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const signal = useRef(level);
   signal.current = level;
 
   useEffect(() => {
-    const pick = shell.current!;
     paper.current!.style.backgroundImage = grain();
+  }, []);
+
+  useEffect(() => {
+    if (!animated) return;
+    const pick = shell.current!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let raf = 0,
       previous = 0,
@@ -37,7 +46,7 @@ export function SpectraPick({ level }: { level: () => number }) {
     function tick(time: number) {
       if (time - previous > 30) {
         previous = time;
-        const value = signal.current();
+        const value = signal.current?.() ?? 0;
         amount += (value - amount) * (value > amount ? 0.32 : 0.12);
         if (amount > 0.001) {
           phase += amount * 0.083;
@@ -64,11 +73,12 @@ export function SpectraPick({ level }: { level: () => number }) {
       motion.removeEventListener('change', change);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [animated]);
 
   return (
     <>
       <div className="field" aria-hidden="true">
+        {connected && <GuitarScope />}
         <div className="pick-shell" ref={shell}>
           <img width="1080" height="1200" src="/spectra-pick.webp" alt="" draggable="false" />
           <i className="prism" />

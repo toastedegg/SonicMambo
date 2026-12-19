@@ -1,13 +1,34 @@
 Sonic Mambo sample credits
 
-48 selected, renamed MP3 notes and drum hits from FluidR3 GM by Frank Wen
+FreePats electric guitar and bass
+The guitar files (clean and drive) are two takes per note from directly sampled Fender FSBS
+bridge pickup recordings. Suffix b denotes a second take. Bass recordings are Andrea Biasior's
+finger-plucked Yamaha RBX, edited for FreePats. These files are trimmed, level-adjusted,
+faded and encoded as mono MP3. MIDI numbers follow the original SFZ maps.
+CC0 1.0 public domain dedication https://creativecommons.org/publicdomain/zero/1.0/
+https://github.com/freepats/electric-guitar-FSBS-clean/tree/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91
+https://github.com/freepats/electric-guitar-FSBS-dist1/tree/bbae17f0ad16f5edd7ec22178d181f3e3f6696fa
+https://github.com/freepats/electric-bass-YR/tree/8dcb7ea9116f417273ef8c030d15e7b3aa654301
+
+Salamander Drumkit by Rytmenpinne (Alexander Holm)
+https://github.com/studiorack/salamander-drumkit/tree/8b6faa8847b4c02f4b5dd42c1836c28ffbe89d33/
+https://creativecommons.org/licenses/by-sa/3.0/
+The kit*.mp3 files remain under CC BY-SA 3.0. See Salamander-LICENSE.txt.
+Two takes per hit, mixed to mono, shortened, faded and compressed to 128 kbps.
+kit36 / kit36b: Samples/kick_OH_FF_{1,10}.flac
+kit37 / kit37b: Samples/snareStick_OH_F_{1,10}.flac
+kit38 / kit38b: Samples/snare_OH_F_{1,10}.flac
+kit40 / kit40b: Samples/snare_OH_FF_{1,2}.flac
+kit42 / kit42b: Samples/hihatClosed_OH_F_{1,10}.flac
+kit46 / kit46b: Samples/hihatOpen_OH_F_{1,2}.flac
+kit49 / kit49b: Samples/crash1_OH_FF_{1,2}.flac
+kit51 / kit51b: Samples/ride1_OH_MP_{1,2}.flac
+
+8 selected, renamed MP3 muted rhythm guitar notes from FluidR3 GM by Frank Wen
 and contributors, rendered for MIDI.js. No ownership of the recordings is claimed.
-Clean electric guitar, overdriven guitar, muted guitar and fingered bass
-from https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/ by Michael Gleitz.
-Drums from https://github.com/dave4mpls/midi-js-soundfonts-with-drums/tree/gh-pages/FluidR3_GM
-(drums-mp3.js). MIDI.js renders credited under Creative Commons Attribution 3.0
+Muted rhythm guitar (chop) from https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/
+by Michael Gleitz, credited under Creative Commons Attribution 3.0
 https://creativecommons.org/licenses/by/3.0/us/
-Files are excerpts from the sample banks. The numbers are MIDI note numbers.
 The player trims leading silence, equalizes level and transposes in memory.
 
 Original Fluid (R3) SoundFont

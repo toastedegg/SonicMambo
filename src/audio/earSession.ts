@@ -20,6 +20,9 @@ export interface View {
   stage?: number;
   stages?: number;
   step?: Phrase['step'];
+  notes?: Phrase['notes'];
+  marks?: string;
+  active?: number;
 }
 export interface SessionOptions {
   course: GuitarCourse;
@@ -60,10 +63,13 @@ export class EarSession {
   private hunting = false;
   private found = 0;
   private held = -Infinity;
-  private released = true;
+  private ringing?: string;
   private hint = '';
+  private direction = '';
   private nextHint = 0;
   private lastView?: View;
+  private lastPreview = -Infinity;
+  private preview?: Review;
   private lastFrame = -Infinity;
   private captureOrigin = Infinity;
   private lastStamp = -Infinity;
@@ -77,7 +83,8 @@ export class EarSession {
     this.phrases = mode === 'learn' ? sequence(course, first, last) : [passage(course, first, last)];
     this.round = Math.min(opts.round, this.phrases.length - 1);
     this.retry = !!opts.replay;
-    this.hunting = opts.input && (mode === 'find' || (opts.find && mode === 'learn' && this.round === 0));
+    this.hunting =
+      opts.input && (mode === 'find' || (opts.find && mode === 'learn' && this.phrase?.step === 'echo'));
   }
   get tempo() {
     return Math.round(60 / this.sec);
@@ -102,6 +109,8 @@ export class EarSession {
     this.sec = 60 / bpm;
     this.start = time;
     this.answer = new Answer();
+    this.preview = undefined;
+    this.lastPreview = -Infinity;
     this.review = undefined;
     const count = mode === 'backing' || ((p.memory || p.step === 'cue') && !this.retry);
     this.question = mode === 'backing' && continuing ? 0 : count ? 4 : p.beats;
@@ -146,6 +155,21 @@ export class EarSession {
     if (this.hunting) {
       if (beat < this.question || this.found >= this.phrase.notes.length) return;
       const note = this.phrase.notes[this.found];
+      // A sustained correct note is not an attempt at the next pitch.
+      if (time - this.lastFrame > 0.1) this.ringing = undefined;
+      if (this.ringing) {
+        const tail = evaluateHuntPitch({
+          targetLabel: this.ringing,
+          detectedHz: frame.smoothedHz,
+          confidence: frame.confidence,
+          tuningOffsetCents: tuning,
+        });
+        if (tail.zone === 'locked') {
+          this.lastFrame = time;
+          return;
+        }
+        this.ringing = undefined;
+      }
       const pitch = evaluateHuntPitch({
         targetLabel: note.label,
         detectedHz: frame.smoothedHz,
@@ -154,10 +178,10 @@ export class EarSession {
       });
       if (pitch.zone !== 'locked' || time - this.lastFrame > 0.1) {
         this.held = -Infinity;
-        if (pitch.zone !== 'locked') this.released = true;
       }
       this.lastFrame = time;
       if (pitch.zone === 'silent') return;
+      this.direction = pitch.zone === 'locked' ? '•' : pitch.direction === 'up' ? '↑' : '↓';
       this.hint =
         pitch.zone === 'locked'
           ? 'Hold it…'
@@ -168,11 +192,12 @@ export class EarSession {
             : pitch.direction === 'up'
               ? 'Try higher'
               : 'Try lower';
-      if (pitch.zone !== 'locked' || !this.released) return;
+      if (pitch.zone !== 'locked') return;
       if (!Number.isFinite(this.held)) this.held = time;
-      if (time - this.held >= 0.125) {
+      if (time - this.held >= 0.09) {
         this.found++;
-        this.released = this.phrase.notes[this.found]?.label !== note.label;
+        this.direction = '';
+        this.ringing = note.label;
         this.held = -Infinity;
         this.hint =
           this.found === this.phrase.notes.length
@@ -181,7 +206,7 @@ export class EarSession {
               : 'Now in time.'
             : 'Next sound';
         this.sound.play(
-          cue(0, noteLabelToMidi(note.label)! + 12, 0.25, 0.46),
+          cue(0, noteLabelToMidi(note.label)!, 0.18, 0.29),
           this.sound.clock + 0.025,
           this.sec,
           this.opts.settings().mix,
@@ -192,6 +217,18 @@ export class EarSession {
       const ms = (beat - this.question) * this.sec * 1000;
       if (ms <= this.phrase.beats * this.sec * 1000 + 105) this.answer.push(ms, frame, tuning);
     }
+  }
+  hearTarget() {
+    const note = this.phrase.notes[this.found];
+    if (!this.hunting || !note || this.lastView?.phase !== 'find') return;
+    this.playTarget();
+  }
+  private playTarget() {
+    const { label, tech } = this.phrase.notes[this.found];
+    const hit = cue(0, noteLabelToMidi(label)!, 0.64);
+    if (tech === 'half-bend') hit.tech = tech;
+    this.sound.play(hit, this.sound.clock + 0.02, this.sec, this.opts.settings().mix);
+    this.nextHint = (this.sound.audibleTime - this.start) / this.sec + 3;
   }
   private assess() {
     const { input, result, mode, settings } = this.opts;
@@ -243,7 +280,39 @@ export class EarSession {
     }
   }
   private display(phase: Phase, beat: number, message = '', bar = this.phrase.first) {
+    // A slot only changes in response to an actual attack. There is no
+    // scrolling cursor and nothing to follow during the call.
+    let marks = '';
+    if (phase === 'find' || (phase === 'done' && this.hunting)) {
+      marks = '✓'.repeat(this.found) + this.direction;
+    } else if (phase === 'answer' || phase === 'recall' || phase === 'review' || phase === 'done') {
+      // Cap previews on long imports. The final assessment always uses all attacks.
+      if (
+        !this.review &&
+        this.opts.input &&
+        this.opts.mode !== 'backing' &&
+        this.opts.mode !== 'demo' &&
+        this.sound.clock - this.lastPreview >= 0.045
+      ) {
+        this.preview = this.answer.review(this.phrase, this.sec * 1000);
+        this.lastPreview = this.sound.clock;
+      }
+      const report = this.review ?? this.preview;
+      if (report)
+        marks = report.notes
+          .map((n) => {
+            if (n.status === 'hit') return '✓';
+            if (n.meanCents === null) return this.review ? '–' : ' ';
+            if (!this.review && n.timingOffsetMs === null) return ' ';
+            if (Math.abs(n.meanCents) <= 50) return '◷';
+            return n.meanCents < 0 ? '↑' : '↓';
+          })
+          .join('');
+    }
     const view = {
+      notes: this.phrase.notes,
+      marks,
+      active: phase === 'find' ? this.found : undefined,
       phase,
       beat: Math.floor(Math.max(0, beat)) % 4,
       bar,
@@ -287,6 +356,22 @@ export class EarSession {
       return;
     }
     if (!this.hunting && !demo && !this.finish && horizon >= end) {
+      const next = this.phrases[this.nextRound];
+      if (
+        this.opts.find &&
+        input &&
+        mode === 'learn' &&
+        !this.retry &&
+        this.nextRound > this.round &&
+        next.step === 'echo'
+      ) {
+        this.hunting = true;
+        this.found = 0;
+        this.held = -Infinity;
+        this.ringing = undefined;
+        this.hint = '';
+        this.direction = '';
+      }
       this.round = this.nextRound;
       this.plan(Math.max(end, now + 0.008), true);
     }
@@ -326,11 +411,9 @@ export class EarSession {
           this.plan(now + 0.12);
           return;
         }
-        const n = p.notes[this.found];
-        this.sound.play(cue(0, noteLabelToMidi(n.label)!, 0.64), now + 0.02, this.sec, mix);
-        this.nextHint = beat + 3;
+        this.playTarget();
       }
-      this.display('find', beat, this.hint || 'Match each sound at your own pace.');
+      this.display('find', beat, this.hint || 'Play at your pace. Tap the lit box to listen.');
     } else if (beat < this.question + p.beats) {
       this.display(
         (p.memory && !this.retry) || mode === 'backing' ? 'recall' : 'answer',

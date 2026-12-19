@@ -21,8 +21,10 @@ public sealed class BridgeWebSocketServer : IDisposable
     private TcpListener? _listener;
     private readonly CancellationTokenSource _cts = new();
     private readonly ConcurrentDictionary<Guid, WebSocket> _clients = new();
+    private readonly ConcurrentDictionary<Guid, byte> _scopeClients = new();
 
     public int ClientCount => _clients.Count;
+    public bool HasScopeSubscribers => !_scopeClients.IsEmpty;
 
     public BridgeWebSocketServer(
         int port,
@@ -46,7 +48,9 @@ public sealed class BridgeWebSocketServer : IDisposable
         _ = Task.Run(() => AcceptLoopAsync(_cts.Token));
     }
 
-    public async Task BroadcastBinaryTelemetryAsync(ReadOnlyMemory<byte> payload)
+    public async Task BroadcastBinaryTelemetryAsync(
+        ReadOnlyMemory<byte> payload,
+        ReadOnlyMemory<byte> scope = default)
     {
         if (_clients.IsEmpty) return;
         foreach (var kv in _clients)
@@ -54,15 +58,20 @@ public sealed class BridgeWebSocketServer : IDisposable
             var ws = kv.Value;
             if (ws.State != WebSocketState.Open)
             {
+                _scopeClients.TryRemove(kv.Key, out _);
                 _clients.TryRemove(kv.Key, out _);
                 continue;
             }
             try
             {
-                await ws.SendAsync(payload, WebSocketMessageType.Binary, true, _cts.Token);
+                var packet = !scope.IsEmpty && _scopeClients.ContainsKey(kv.Key)
+                    ? scope
+                    : payload;
+                await ws.SendAsync(packet, WebSocketMessageType.Binary, true, _cts.Token);
             }
             catch
             {
+                _scopeClients.TryRemove(kv.Key, out _);
                 _clients.TryRemove(kv.Key, out _);
             }
         }
@@ -82,6 +91,7 @@ public sealed class BridgeWebSocketServer : IDisposable
                 }
                 catch
                 {
+                    _scopeClients.TryRemove(kv.Key, out _);
                     _clients.TryRemove(kv.Key, out _);
                 }
             }
@@ -170,12 +180,18 @@ public sealed class BridgeWebSocketServer : IDisposable
         }
 
         string? wsKey = null;
+        string? origin = null;
+        bool duplicateOrigin = false;
         foreach (var line in lines)
         {
             if (line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase))
             {
                 wsKey = line["Sec-WebSocket-Key:".Length..].Trim();
-                break;
+            }
+            else if (line.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (origin != null) duplicateOrigin = true;
+                origin = line["Origin:".Length..].Trim();
             }
         }
 
@@ -209,6 +225,8 @@ public sealed class BridgeWebSocketServer : IDisposable
 
         await stream.WriteAsync(Encoding.ASCII.GetBytes(upgradeResp), ct);
 
+        bool allowScope = !duplicateOrigin && IsLoopbackHttpOrigin(origin);
+
         using var ws = WebSocket.CreateFromStream(stream, isServer: true, subProtocol: null, keepAliveInterval: TimeSpan.FromSeconds(25));
         var id = Guid.NewGuid();
         _clients[id] = ws;
@@ -226,7 +244,7 @@ public sealed class BridgeWebSocketServer : IDisposable
                 if (res.MessageType == WebSocketMessageType.Text && res.Count > 0)
                 {
                     var msgStr = Encoding.UTF8.GetString(recvBuf, 0, res.Count);
-                    await HandleCommandJsonAsync(msgStr);
+                    await HandleCommandJsonAsync(msgStr, id, allowScope);
                 }
             }
         }
@@ -236,11 +254,31 @@ public sealed class BridgeWebSocketServer : IDisposable
         }
         finally
         {
+            _scopeClients.TryRemove(id, out _);
             _clients.TryRemove(id, out _);
         }
     }
 
-    private async Task HandleCommandJsonAsync(string json)
+    private static bool IsLoopbackHttpOrigin(string? origin)
+    {
+        if (string.IsNullOrWhiteSpace(origin)) return false;
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
+        if (!string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment)) return false;
+        if (!origin.StartsWith(uri.Scheme + "://", StringComparison.OrdinalIgnoreCase)) return false;
+        int authorityStart = uri.Scheme.Length + 3;
+        if (origin.Length <= authorityStart || origin.IndexOfAny(['/', '\\'], authorityStart) >= 0) return false;
+
+        var host = uri.HostNameType == UriHostNameType.IPv6
+            ? uri.Host.Trim('[', ']')
+            : uri.Host;
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
+        return uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6
+            && IPAddress.TryParse(host, out var ip)
+            && IPAddress.IsLoopback(ip);
+    }
+
+    private async Task HandleCommandJsonAsync(string json, Guid clientId, bool allowScope)
     {
         try
         {
@@ -251,6 +289,19 @@ public sealed class BridgeWebSocketServer : IDisposable
 
             switch (type)
             {
+                case "scope":
+                {
+                    if (!allowScope) break;
+                    if (root.TryGetProperty("enabled", out var pEn) &&
+                        pEn.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    {
+                        if (pEn.GetBoolean())
+                            _scopeClients[clientId] = 0;
+                        else
+                            _scopeClients.TryRemove(clientId, out _);
+                    }
+                    break;
+                }
                 case "amp":
                 {
                     bool enabled = root.TryGetProperty("enabled", out var pEn) && pEn.GetBoolean();

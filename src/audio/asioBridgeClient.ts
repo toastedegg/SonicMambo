@@ -26,6 +26,7 @@ export interface AsioTelemetryPacket {
   activeChannel: number;
 }
 
+type ScopeListener = (samples: Float32Array, sampleRate: number) => void;
 type StatusListener = (status: AsioBridgeStatus) => void;
 type TelemetryListener = (packet: AsioTelemetryPacket) => void;
 
@@ -48,6 +49,15 @@ const DISCONNECTED_STATUS: AsioBridgeStatus = {
 class AsioBridgeClient {
   private ws: WebSocket | null = null;
   private status: AsioBridgeStatus = { ...DISCONNECTED_STATUS };
+  private scopeListeners = new Set<ScopeListener>();
+  subscribeScope(cb: ScopeListener) {
+    this.scopeListeners.add(cb);
+    if (this.scopeListeners.size === 1) this.sendJson({ type: 'scope', enabled: true });
+    return () => {
+      this.scopeListeners.delete(cb);
+      if (!this.scopeListeners.size) this.sendJson({ type: 'scope', enabled: false });
+    };
+  }
   private statusListeners = new Set<StatusListener>();
   private telemetryListeners = new Set<TelemetryListener>();
   private connecting = false;
@@ -143,6 +153,7 @@ class AsioBridgeClient {
 
         ws.onopen = () => {
           this.ws = ws;
+          if (this.scopeListeners.size) this.sendJson({ type: 'scope', enabled: true });
         };
 
         ws.onmessage = (ev: MessageEvent) => {
@@ -177,6 +188,10 @@ class AsioBridgeClient {
           if (ev.data instanceof ArrayBuffer && ev.data.byteLength >= 36) {
             const f = new Float32Array(ev.data);
             if (f[0] !== 1.0) return;
+            if (f.length === 266 && f[9] >= 8000 && f[9] <= 48000) {
+              const snapshot = f.subarray(10);
+              this.scopeListeners.forEach((cb) => cb(snapshot, f[9]));
+            }
 
             const timeMs = f[1];
             const rms = f[2];

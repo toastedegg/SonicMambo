@@ -45,6 +45,8 @@ export interface AudioEngineControl {
   resetNoiseCalibration: () => void;
   setInputGated: (gated: boolean) => void;
   resetDsp: () => void;
+  subscribeRawAudio: UseAudioEngineReturn['subscribeRawAudio'];
+  setRawCaptureEnabled: UseAudioEngineReturn['setRawCaptureEnabled'];
   subscribeFrames: (listener: FrameListener) => () => void;
   subscribeNoteEvents: (listener: NoteEventListener) => () => void;
 }
@@ -86,6 +88,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       setInputGated: engine.setInputGated,
       resetDsp: engine.resetDsp,
       subscribeFrames: engine.subscribeFrames,
+      subscribeRawAudio: engine.subscribeRawAudio,
+      setRawCaptureEnabled: engine.setRawCaptureEnabled,
       subscribeNoteEvents: engine.subscribeNoteEvents,
     }),
     [
@@ -118,6 +122,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       engine.setInputGated,
       engine.resetDsp,
       engine.subscribeFrames,
+      engine.subscribeRawAudio,
+      engine.setRawCaptureEnabled,
       engine.subscribeNoteEvents,
     ],
   );

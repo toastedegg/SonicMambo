@@ -253,7 +253,7 @@ function Sections({ course, region, select, find, hasRecording, volume, open }: 
             {soloPart === 0
               ? 'By-ear reduction of the high guitar run.'
               : 'Simplified outline by ear. The pitches are approximate.'}{' '}
-            Practice one note at a time. The suggested fingering and 60 BPM rhythm leave room to learn the
+            Practice one note at a time. The suggested fingering and 76 BPM rhythm leave room to learn the
             line. The recording is about 86 BPM.
           </p>
           {hasRecording && <SourceButton index={[3, 2, 4, 5][soloPart]} volume={volume} />}
@@ -319,7 +319,7 @@ function Sections({ course, region, select, find, hasRecording, volume, open }: 
       </label>
       {part.mode === 'learn' && (
         <label>
-          Find the first phrase at your pace
+          Find each phrase at your pace
           <input type="checkbox" checked={hunt} onChange={(e) => setHunt(e.target.checked)} />
         </label>
       )}
@@ -527,6 +527,39 @@ const headings: Record<Panel, string> = {
   history: 'History',
 };
 
+function AmpMonitor() {
+  const { ampSettings, updateAmpSettings, isListening } = useAudioEngineControl();
+  if (!isListening) return null;
+  return (
+    <div className="amp-monitor">
+      <label>
+        Amp monitor
+        <input
+          type="checkbox"
+          role="switch"
+          checked={ampSettings.enabled}
+          onChange={(e) => void updateAmpSettings({ enabled: e.target.checked })}
+        />
+      </label>
+      {ampSettings.enabled ? (
+        <label>
+          Amp level
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(ampSettings.volume * 100)}
+            onChange={(e) => void updateAmpSettings({ volume: +e.target.value / 100 })}
+          />
+          <output>{Math.round(ampSettings.volume * 100)}</output>
+        </label>
+      ) : (
+        <small>Use headphones to hear your guitar as you play.</small>
+      )}
+    </div>
+  );
+}
+
 export function SpectraPanels(props: Props) {
   const { panel, open, mix, update } = props;
   const audio = useAudioEngineControl();
@@ -550,6 +583,7 @@ export function SpectraPanels(props: Props) {
             <button onClick={() => open('input')}>Guitar · {audio.isListening ? 'On' : 'Off'} ↗</button>
             <button onClick={() => open('section')}>Practice settings ↗</button>
           </div>
+          <AmpMonitor />
           <label>
             Groove
             <select
@@ -610,14 +644,17 @@ export function SpectraPanels(props: Props) {
       {panel === 'input' && (
         <div className="sp-options">
           <p>
-            Wear headphones to keep the band out of the microphone. Use a mic or a guitar interface. The app
-            compares single-note pitch and attack timing. It can’t identify fingers, strings or technique.
+            {audio.isListening
+              ? 'Guitar input is on. Play a note to see your signal on the practice screen.'
+              : 'Use a microphone or a guitar interface. Wear headphones to keep the band out of the mic.'}
           </p>
+          <AmpMonitor />
           <button
-            className="sp-primary"
+            className={audio.isListening ? '' : 'sp-primary'}
             disabled={waiting}
             onClick={async () => {
               if (audio.isListening) {
+                if (audio.ampSettings.enabled) await audio.updateAmpSettings({ enabled: false });
                 audio.stop();
                 return;
               }
@@ -637,7 +674,7 @@ export function SpectraPanels(props: Props) {
             Hear the riff. After two clicks, answer with the band. A missed pitch plays back beside the
             target. Four fast clicks cue a memory pass.
           </p>
-          <button onClick={() => open(null)}>
+          <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
             {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
           </button>
         </div>
