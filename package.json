@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "drums": "node tools/drums/generate.mjs",
     "bridge": "dotnet run --project bridge -c Release",
     "bridge:build": "dotnet build bridge -c Release",
     "bridge:package": "powershell.exe -NoProfile -File bridge/package.ps1",

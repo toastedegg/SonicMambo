@@ -1,0 +1,140 @@
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { DOMParser } from '@xmldom/xmldom';
+import { drumBeat, drumPhrase } from '../../src/audio/drummer.ts';
+import { linkPhrases } from '../../src/data/linkPhrases.ts';
+import { openGuitarScore } from '../../src/importers/guitarScore.ts';
+import { parseSongBook, validateDrums } from '../../src/importers/songBook.ts';
+import { midi } from './midi.mjs';
+import { analyze } from './analyze.mjs';
+import { render } from './render.mjs';
+
+const string = { type: 'string' };
+const flag = { type: 'boolean' };
+const { values } = parseArgs({
+  options: {
+    plan: string,
+    book: string,
+    island: string,
+    out: string,
+    'midi-only': flag,
+    help: flag,
+    feel: string,
+    fill: string,
+    energy: string,
+    kick: string,
+    snare: string,
+    hats: string,
+  },
+});
+const read = (path) => readFileSync(path, 'utf8');
+
+function fromCourse() {
+  globalThis.DOMParser = DOMParser;
+  const book = values.book
+    ? parseSongBook(read(values.book))
+    : parseSongBook(
+        JSON.stringify({
+          ...JSON.parse(read(new URL('../../src/data/song.json', import.meta.url))),
+          xml: read(new URL('../../src/data/lead.musicxml', import.meta.url)),
+        }),
+      );
+  const island = book.islands.find((item) => item.id === values.island);
+  if (!island) throw Error('Choose --island ' + book.islands.map((item) => item.id).join(' | '));
+  const source = openGuitarScore(book.xml);
+  const part = linkPhrases(
+    island.parts.map((i) => source.read(i)),
+    island.id,
+    island.name,
+  );
+  return {
+    bpm: part.tempoBpm,
+    sections: [
+      {
+        name: island.name,
+        bars: part.totalBars,
+        attacks: part.notes.map((n) => n.startBeat),
+        drums: island.drums ?? { feel: island.scale === 'E blues' ? 'shuffle' : 'driving' },
+      },
+    ],
+  };
+}
+
+function generate() {
+  if (values.plan && (values.island || values.book)) throw Error('Choose a plan or an island.');
+  const plan = values.plan ? JSON.parse(read(values.plan)) : fromCourse();
+  for (const key of Object.keys(plan)) {
+    if (!['bpm', 'sections'].includes(key)) throw Error('Unexpected plan property: ' + key);
+  }
+  const { bpm, sections } = plan;
+  if (!Number.isFinite(bpm) || bpm < 40 || bpm > 240) throw Error('Expected BPM from 40 to 240.');
+  if (!Array.isArray(sections) || !sections.length) throw Error('Expected sections.');
+  const overrides = {};
+  for (const key of ['feel', 'energy', 'fill', 'kick', 'snare', 'hats']) {
+    if (values[key] !== undefined) overrides[key] = key === 'energy' ? Number(values[key]) : values[key];
+  }
+  const arranged = { bpm, sections: [] };
+  const hits = [];
+  let beats = 0;
+  for (const [i, section] of sections.entries()) {
+    for (const key of Object.keys(section)) {
+      if (!['name', 'bars', 'attacks', 'drums'].includes(key))
+        throw Error('Unexpected section property: ' + key);
+    }
+    const { bars, attacks = [], name = 'Part ' + (i + 1), drums = {} } = section;
+    const span = bars * 4;
+    if (!Number.isInteger(bars) || bars < 1 || beats + span > 256) throw Error('Use 1 to 64 bars total.');
+    if (!Array.isArray(attacks) || attacks.some((a) => !Number.isFinite(a) || a < 0 || a >= span))
+      throw Error('Expected zero-based guitar attacks inside each section, in beats.');
+    const direction = validateDrums({ ...validateDrums(drums), ...overrides });
+    arranged.sections.push({ name, bars, attacks, drums: direction });
+    const phrase = drumPhrase(
+      attacks.map((startBeat) => ({ startBeat })),
+      0,
+      span,
+      direction,
+    );
+    for (let b = 0; b < span; b++) {
+      for (const hit of drumBeat('hard-rock', b, false, phrase)) hits.push({ ...hit, at: beats + hit.at });
+    }
+    beats += span;
+  }
+  hits.sort((a, b) => a.at - b.at);
+  const out = resolve(values.out ?? 'reports/drums/' + (values.island ?? 'preview'));
+  const track = { bpm, beats, hits };
+  const json = (obj) => JSON.stringify(obj, null, 2) + '\n';
+  const files = { 'plan.json': json(arranged), 'hits.json': json(track), 'drums.mid': midi(track) };
+  if (!values['midi-only']) files['drums.wav'] = render(track);
+  const analysis = analyze(track, files['drums.wav']);
+  files['analysis.json'] = json(analysis);
+  if (Object.keys(files).some((name) => existsSync(join(out, name))))
+    throw Error('Output already exists. Use a new --out folder for this take.');
+  mkdirSync(out, { recursive: true });
+  for (const [name, data] of Object.entries(files)) writeFileSync(join(out, name), data, { flag: 'wx' });
+  console.log(
+    JSON.stringify({
+      out,
+      bpm,
+      beats,
+      hits: hits.length,
+      files: Object.keys(files),
+      warnings: analysis.warnings,
+    }),
+  );
+}
+
+if (values.help) {
+  console.log(
+    'npm run drums -- (--island ID [--book FILE] | --plan FILE) [--out DIR] [--midi-only]\n' +
+      'Overrides: --feel driving|straight|half-time|shuffle --energy 1..100 --fill none|snare|toms\n' +
+      'Lanes: --kick GRID --snare GRID --hats GRID. Each uses 16 steps with X, x, g or .',
+  );
+} else {
+  try {
+    generate();
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

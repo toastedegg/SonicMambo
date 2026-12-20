@@ -12,23 +12,20 @@ https://github.com/freepats/electric-guitar-FSBS-clean/tree/192cf0d9bf2c4ba6ead8
 https://github.com/freepats/electric-guitar-FSBS-dist1/tree/bbae17f0ad16f5edd7ec22178d181f3e3f6696fa
 https://github.com/freepats/electric-bass-YR/tree/8dcb7ea9116f417273ef8c030d15e7b3aa654301
 
+AVL Drumkits by Glen MacArthur, CC BY-SA 3.0 Unported
+https://www.bandshed.net/avldrumkits/
+https://github.com/studiorack/avl-drumkits/tree/b06cb2c27359cbc68a830a82bddced05bd73d1a0
+Source archive https://codeload.github.com/studiorack/avl-drumkits/zip/b06cb2c27359cbc68a830a82bddced05bd73d1a0
+https://creativecommons.org/licenses/by-sa/3.0/
+All kit*.mp3 except kit37 and kit37b are edits under CC BY-SA 3.0. See AVL-LICENSE.txt.
+See tools/drums/build_kit.py for source mapping, EQ, short room reflections on toms and snares, trims, fades and 160 kbps encoding.
+The five velocities use the suffixes t, s, m, no suffix, and b in increasing order.
+FreePats bass28p–39p, picked Yamaha notes E through D# from samples/pick.
+FreePats clean40s–64s, soft attacks from samples/bridge/*_soft_03.flac.
+
 Salamander Drumkit by Rytmenpinne (Alexander Holm)
 https://github.com/studiorack/salamander-drumkit/tree/8b6faa8847b4c02f4b5dd42c1836c28ffbe89d33/
 https://creativecommons.org/licenses/by-sa/3.0/
-The kit*.mp3 files remain under CC BY-SA 3.0. See Salamander-LICENSE.txt.
-Two takes per hit, mixed to mono, shortened, faded and compressed to 128 kbps.
-kit36 / kit36b: Samples/kick_OH_FF_{1,10}.flac
-kit37 / kit37b: Samples/snareStick_OH_F_{1,10}.flac
-kit38 / kit38b: Samples/snare_OH_F_{1,10}.flac
-kit40 / kit40b: Samples/snare_OH_FF_{1,2}.flac
-kit42 / kit42b: Samples/hihatClosed_OH_F_{1,10}.flac
-kit46 / kit46b: Samples/hihatOpen_OH_F_{1,2}.flac
-kit49 / kit49b: Samples/crash1_OH_FF_{1,2}.flac
-kit51 / kit51b: Samples/ride1_OH_MP_{1,2}.flac
-
-Additional velocity and articulation layers, from the same commits and under the same terms above:
-FreePats bass28p–39p, picked Yamaha notes E through D# from samples/pick.
-FreePats clean40s–64s, soft attacks from samples/bridge/*_soft_03.flac.
-Salamander kit36s/t, 38s/t, 40s/t, 42s/t are takes 1 and 2 of kick_OH_F,
-snare_OH_Ghost, snare_OH_MP and hihatClosed_OH_P, respectively (CC BY-SA 3.0).
-These layers are trimmed, faded and encoded at 160 kbps in mono.
+kit37 and kit37b use Samples/snareStick_OH_F_{1,10}.flac for count-ins.
+Mixed to mono, shortened, faded and encoded at 128 kbps.
+These two recordings remain under CC BY-SA 3.0. See Salamander-LICENSE.txt.

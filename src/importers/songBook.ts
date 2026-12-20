@@ -1,3 +1,12 @@
+export type DrumDirection = {
+  feel?: 'driving' | 'half-time' | 'shuffle' | 'straight';
+  energy?: number;
+  fill?: 'toms' | 'snare' | 'none';
+  kick?: string;
+  snare?: string;
+  hats?: string;
+};
+
 export type SongBook = {
   version: 1;
   id: string;
@@ -12,6 +21,7 @@ export type SongBook = {
     description: string;
     scale: string;
     parts: number[];
+    drums?: DrumDirection;
   }[];
 };
 
@@ -36,7 +46,16 @@ const ROOT_KEYS = ['version', 'id', 'title', 'artist', 'xml', 'islands'] as cons
 const ROOT_KEY_SET = new Set<string>([...ROOT_KEYS, 'category', 'kind']);
 
 const ISLAND_KEYS = ['id', 'name', 'description', 'scale', 'parts'] as const;
-const ISLAND_KEY_SET = new Set<string>(ISLAND_KEYS);
+const ISLAND_KEY_SET = new Set<string>([...ISLAND_KEYS, 'drums']);
+
+const DRUM_KEYS = [] as const;
+const DRUM_KEY_SET = new Set<string>(['feel', 'energy', 'fill', 'kick', 'snare', 'hats']);
+const DRUM_FEELS = new Set(['driving', 'half-time', 'shuffle', 'straight']);
+const DRUM_FILLS = new Set(['toms', 'snare', 'none']);
+const DRUM_GRID_LENGTH = 16;
+const DRUM_GRID_PATTERN = /^[.xXg]{16}$/;
+const MIN_DRUM_ENERGY = 1;
+const MAX_DRUM_ENERGY = 100;
 
 function assertWithinMaxBytes(value: string, label: string): void {
   if (value.length > MAX_INPUT_BYTES) {
@@ -164,6 +183,62 @@ function validateParts(value: unknown, label: string): number[] {
   return parts;
 }
 
+function assertDrumGrid(value: unknown, label: string): string {
+  if (typeof value !== 'string') {
+    throw new Error(`${label} must be a string`);
+  }
+  if (value.length !== DRUM_GRID_LENGTH) {
+    throw new Error(`${label} must be exactly ${DRUM_GRID_LENGTH} characters`);
+  }
+  if (!DRUM_GRID_PATTERN.test(value)) {
+    throw new Error(`${label} must contain only '.', 'x', 'X', or 'g'`);
+  }
+  return value;
+}
+
+export function validateDrums(value: unknown, label = 'drums'): DrumDirection {
+  const record = assertPlainObject(value, DRUM_KEYS, DRUM_KEY_SET, label);
+  const drums: DrumDirection = {};
+
+  if (record.feel !== undefined) {
+    if (typeof record.feel !== 'string' || !DRUM_FEELS.has(record.feel)) {
+      throw new Error(`${label}.feel must be one of "driving", "half-time", "shuffle", or "straight"`);
+    }
+    drums.feel = record.feel as DrumDirection['feel'];
+  }
+
+  if (record.energy !== undefined) {
+    if (
+      typeof record.energy !== 'number' ||
+      !Number.isInteger(record.energy) ||
+      record.energy < MIN_DRUM_ENERGY ||
+      record.energy > MAX_DRUM_ENERGY
+    ) {
+      throw new Error(`${label}.energy must be an integer between ${MIN_DRUM_ENERGY} and ${MAX_DRUM_ENERGY}`);
+    }
+    drums.energy = record.energy;
+  }
+
+  if (record.fill !== undefined) {
+    if (typeof record.fill !== 'string' || !DRUM_FILLS.has(record.fill)) {
+      throw new Error(`${label}.fill must be one of "toms", "snare", or "none"`);
+    }
+    drums.fill = record.fill as DrumDirection['fill'];
+  }
+
+  if (record.kick !== undefined) {
+    drums.kick = assertDrumGrid(record.kick, `${label}.kick`);
+  }
+  if (record.snare !== undefined) {
+    drums.snare = assertDrumGrid(record.snare, `${label}.snare`);
+  }
+  if (record.hats !== undefined) {
+    drums.hats = assertDrumGrid(record.hats, `${label}.hats`);
+  }
+
+  return drums;
+}
+
 function validateIsland(value: unknown, index: number, seenIds: Set<string>): SongBookIsland {
   const label = `islands[${index}]`;
   const record = assertPlainObject(value, ISLAND_KEYS, ISLAND_KEY_SET, label);
@@ -187,8 +262,16 @@ function validateIsland(value: unknown, index: number, seenIds: Set<string>): So
     allowEmpty: false,
   });
   const parts = validateParts(record.parts, `${label}.parts`);
+  const drums = record.drums === undefined ? undefined : validateDrums(record.drums, `${label}.drums`);
 
-  return { id, name, description, scale, parts };
+  return {
+    id,
+    name,
+    description,
+    scale,
+    parts,
+    ...(drums !== undefined ? { drums } : {}),
+  };
 }
 
 function validateSongBook(value: unknown): SongBook {

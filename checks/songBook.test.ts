@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseSongBook, serializeSongBook, type SongBook } from '../src/importers/songBook.ts';
+import {
+  parseSongBook,
+  serializeSongBook,
+  type DrumDirection,
+  type SongBook,
+} from '../src/importers/songBook.ts';
 
 const MAX_BYTES = 3 * 1024 * 1024;
 
@@ -308,4 +313,181 @@ it('keeps course category and type editable, including for imported courses', ()
   }
   for (const invalid of [{ category: ' ' }, { kind: 'other' }, { kind: 3 }])
     assert.throws(() => parseSongBook(JSON.stringify({ ...makeBook(), ...invalid })));
+});
+
+describe('songBook island drums direction', () => {
+  it('omits drums key on prior books without drums', () => {
+    const book = makeBook();
+    const json = serializeSongBook(book);
+    const parsed = parseSongBook(json);
+    assert.strictEqual('drums' in parsed.islands[0], false);
+    assert.strictEqual(json.includes('"drums"'), false);
+
+    // Explicit undefined omits drums and optional drum fields without emitting undefined keys
+    const withUndefined = makeBook({
+      islands: [{ ...makeBook().islands[0], drums: undefined }],
+    });
+    assert.strictEqual('drums' in parseSongBook(serializeSongBook(withUndefined)).islands[0], false);
+
+    const partialUndefined = makeBook({
+      islands: [
+        {
+          ...makeBook().islands[0],
+          drums: { feel: 'driving', energy: undefined, kick: undefined },
+        },
+      ],
+    });
+    const parsedPartial = parseSongBook(serializeSongBook(partialUndefined));
+    assert.deepStrictEqual(parsedPartial.islands[0].drums, { feel: 'driving' });
+    assert.deepStrictEqual(Object.keys(parsedPartial.islands[0].drums!), ['feel']);
+  });
+
+  it('round-trips valid drums directions and clones without aliasing', () => {
+    const full: DrumDirection = {
+      feel: 'driving',
+      energy: 75,
+      fill: 'toms',
+      kick: 'X...x..gX...x...',
+      snare: '....X..g....X...',
+      hats: 'x.x.x.x.x.x.x.Xg',
+    };
+    const book = makeBook({
+      islands: [{ ...makeBook().islands[0], drums: full }],
+    });
+    const parsed = parseSongBook(serializeSongBook(book));
+    assert.deepStrictEqual(parsed.islands[0].drums, full);
+
+    parsed.islands[0].drums!.energy = 10;
+    assert.strictEqual(book.islands[0].drums!.energy, 75);
+
+    // Empty drums object is valid
+    const emptyDrums = makeBook({
+      islands: [{ ...makeBook().islands[0], drums: {} }],
+    });
+    assert.deepStrictEqual(parseSongBook(serializeSongBook(emptyDrums)).islands[0].drums, {});
+
+    // All allowed feels, fills, and energy bounds
+    for (const feel of ['driving', 'half-time', 'shuffle', 'straight'] as const) {
+      const b = makeBook({ islands: [{ ...makeBook().islands[0], drums: { feel } }] });
+      assert.deepStrictEqual(parseSongBook(serializeSongBook(b)).islands[0].drums, { feel });
+    }
+    for (const fill of ['toms', 'snare', 'none'] as const) {
+      const b = makeBook({ islands: [{ ...makeBook().islands[0], drums: { fill } }] });
+      assert.deepStrictEqual(parseSongBook(serializeSongBook(b)).islands[0].drums, { fill });
+    }
+    for (const energy of [1, 50, 100]) {
+      const b = makeBook({ islands: [{ ...makeBook().islands[0], drums: { energy } }] });
+      assert.deepStrictEqual(parseSongBook(serializeSongBook(b)).islands[0].drums, { energy });
+    }
+
+    // Object with null prototype
+    const nullProto = Object.assign(Object.create(null) as DrumDirection, {
+      feel: 'shuffle',
+      energy: 42,
+    });
+    const fromNullProto = parseSongBook(
+      serializeSongBook(makeBook({ islands: [{ ...makeBook().islands[0], drums: nullProto }] })),
+    );
+    assert.deepStrictEqual(fromNullProto.islands[0].drums, { feel: 'shuffle', energy: 42 });
+  });
+
+  it('rejects non-object, null, array, non-plain, unknown, and __proto__ drums values', () => {
+    const invalidDrums: unknown[] = [null, [], 'driving', 50, true, new Date()];
+    for (const drums of invalidDrums) {
+      const book = makeBook({
+        islands: [{ ...makeBook().islands[0], drums: drums as DrumDirection }],
+      });
+      assert.throws(() => serializeSongBook(book), /islands\[0\]\.drums must be a plain object/i);
+      assert.throws(() => parseSongBook(JSON.stringify(book)), /islands\[0\]\.drums must be a plain object/i);
+    }
+
+    const withExtra = makeBook({
+      islands: [
+        {
+          ...makeBook().islands[0],
+          drums: { feel: 'driving', tempo: 120 } as unknown as DrumDirection,
+        },
+      ],
+    });
+    assert.throws(() => serializeSongBook(withExtra), /unexpected property "tempo"/i);
+    assert.throws(() => parseSongBook(JSON.stringify(withExtra)), /unexpected property "tempo"/i);
+
+    const withProtoJson =
+      '{"version":1,"id":"s","title":"T","artist":"","xml":"<x/>","islands":[{"id":"i","name":"N","description":"","scale":"C","parts":[0],"drums":{"__proto__":{"polluted":true}}}]}';
+    assert.throws(() => parseSongBook(withProtoJson), /unexpected property "__proto__"/i);
+  });
+
+  it('rejects invalid feel, fill, energy, and grid strings in both parse and serialize', () => {
+    const invalidDrumsList: unknown[] = [
+      { feel: 'swing' },
+      { feel: 'Driving' },
+      { feel: '' },
+      { feel: null },
+      { feel: 1 },
+      { feel: [] },
+      { fill: 'cymbal' },
+      { fill: 'Toms' },
+      { fill: '' },
+      { fill: null },
+      { fill: false },
+      { energy: 0 },
+      { energy: -1 },
+      { energy: -0 },
+      { energy: 101 },
+      { energy: 50.5 },
+      { energy: '50' },
+      { energy: true },
+      { energy: null },
+      { energy: [] },
+      { energy: {} },
+    ];
+
+    for (const drums of invalidDrumsList) {
+      const book = makeBook({
+        islands: [{ ...makeBook().islands[0], drums: drums as DrumDirection }],
+      });
+      assert.throws(() => serializeSongBook(book), /drums\./i);
+      assert.throws(() => parseSongBook(JSON.stringify(book)), /drums\./i);
+    }
+
+    // Non-finite numbers rejected during serialize (JSON.stringify turns them into null, also rejected)
+    for (const energy of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const book = makeBook({
+        islands: [{ ...makeBook().islands[0], drums: { energy } }],
+      });
+      assert.throws(() => serializeSongBook(book), /drums\.energy/i);
+      assert.throws(() => parseSongBook(JSON.stringify(book)), /drums\.energy/i);
+    }
+
+    const invalidGrids: unknown[] = [
+      '',
+      '.'.repeat(15),
+      '.'.repeat(17),
+      'x'.repeat(15) + ' ',
+      'x'.repeat(15) + 'o',
+      'x'.repeat(15) + 'O',
+      'x'.repeat(15) + 'G',
+      'x'.repeat(15) + '-',
+      'x'.repeat(15) + '\n',
+      null,
+      123,
+      ['.'.repeat(16)],
+      {},
+    ];
+
+    for (const gridKey of ['kick', 'snare', 'hats'] as const) {
+      for (const grid of invalidGrids) {
+        const book = makeBook({
+          islands: [
+            {
+              ...makeBook().islands[0],
+              drums: { [gridKey]: grid } as unknown as DrumDirection,
+            },
+          ],
+        });
+        assert.throws(() => serializeSongBook(book), new RegExp(`drums\\.${gridKey}`, 'i'));
+        assert.throws(() => parseSongBook(JSON.stringify(book)), new RegExp(`drums\\.${gridKey}`, 'i'));
+      }
+    }
+  });
 });

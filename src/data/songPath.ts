@@ -28,6 +28,7 @@ export function buildPath(book: SongBook) {
         id: book.id + '-' + island.id + '-' + part,
         title: source.names[part],
         keySignature: island.scale,
+        drums: island.drums,
         defaultGroove: island.scale === 'E blues' ? ('blues-shuffle' as const) : ('hard-rock' as const),
       };
     });
@@ -39,11 +40,13 @@ export function buildPath(book: SongBook) {
       name: string,
     ) {
       const reference =
-        typeof position === 'number'
-          ? references[island.parts[position]]
-          : island.id === 'exchange'
-            ? 5
-            : undefined;
+        book !== standardBook
+          ? undefined
+          : typeof position === 'number' && !(lesson === 'finale' && parts.length > 1)
+            ? references[island.parts[position]]
+            : island.id === 'exchange'
+              ? 5
+              : undefined;
       return {
         reference,
         id: ['island', book.id, island.id, lesson, position].join(':'),

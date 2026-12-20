@@ -1,3 +1,4 @@
+import { drumKeys, kitGain, layerIndex, layers, placement } from './kit.ts';
 import { registerOutput, releaseOutput } from './output.ts';
 import type { BandMix, Hit, Instrument } from './arrangement.ts';
 
@@ -8,23 +9,13 @@ export const anchors: Record<Instrument, number[]> = {
   drive: guitar,
   bass: Array.from({ length: 12 }, (_, i) => 28 + i),
   chop: [48, 52, 55, 59, 61, 64, 67, 71],
-  kit: [36, 37, 38, 40, 42, 46, 49, 51],
+  kit: [37, ...drumKeys],
 };
 interface Sample {
   buffer: AudioBuffer;
   offset: number;
   peak: number;
 }
-const kitVolume: Record<number, number> = {
-  36: 0.55,
-  37: 0.52,
-  38: 0.44,
-  40: 0.51,
-  42: 0.24,
-  46: 0.21,
-  49: 0.21,
-  51: 0.25,
-};
 const volumes = { clean: 0.34, drive: 0.33, chop: 0.24, bass: 0.32 };
 
 export function analyzeSample(buffer: AudioBuffer): Sample {
@@ -47,13 +38,18 @@ export function analyzeSample(buffer: AudioBuffer): Sample {
 const primaryKeys = Object.entries(anchors).flatMap(([name, keys]) => keys.map((key) => name + key));
 export const dynamicKeys = [
   ...[71, 72, 74, 77, 80].flatMap((n) => ['clean' + n + 'c', 'drive' + n + 'c']),
-  ...[36, 38, 40, 42].flatMap((n) => ['kit' + n + 's', 'kit' + n + 't']),
+  ...drumKeys.flatMap((n) => ['kit' + n + 's', 'kit' + n + 't', 'kit' + n + 'm']),
   ...anchors.bass.map((n) => 'bass' + n + 'p'),
   ...guitar.filter((n) => n <= 64).map((n) => 'clean' + n + 's'),
 ];
-const altKeys = dynamicKeys.concat(
+const extraKeys = dynamicKeys.concat(
   [...doubled].flatMap((name) => anchors[name].map((key) => name + key + 'b')),
 );
+
+// Load the core kit before beat one. A missing secondary layer can use
+// the nearest recorded stroke while optional alternatives load.
+const kitKeys = extraKeys.filter((name) => name.startsWith('kit'));
+const altKeys = extraKeys.filter((name) => !name.startsWith('kit'));
 
 class SampleBank {
   samples = new Map<string, Sample>();
@@ -72,7 +68,9 @@ class SampleBank {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8500);
     this.loading = Promise.allSettled(
-      primaryKeys.filter((k) => !this.samples.has(k)).map((k) => this.fetchOne(ctx, k, controller.signal)),
+      [...primaryKeys, ...kitKeys]
+        .filter((k) => !this.samples.has(k))
+        .map((k) => this.fetchOne(ctx, k, controller.signal)),
     ).then(() => {
       clearTimeout(timer);
       this.loading = null;
@@ -110,7 +108,23 @@ class SampleBank {
     alternate: boolean,
     lastTake: Map<string, number>,
     take?: Hit['take'],
+    level = 1,
   ) {
+    if (instrument === 'kit' && key !== 37) {
+      const id = 'kit' + key;
+      const target = layerIndex(level, lastTake.get(id));
+      for (let distance = 0; distance < layers.length; distance++) {
+        for (const index of [target - distance, target + distance]) {
+          if (index < 0 || index >= layers.length) continue;
+          const sample = this.samples.get(id + layers[index]);
+          if (sample) {
+            lastTake.set(id, index);
+            return { root: key, sample };
+          }
+        }
+      }
+      return undefined;
+    }
     const canDouble = doubled.has(instrument);
     const candidates = (instrument === 'kit' ? [key] : anchors[instrument]).filter(
       (r) => this.samples.has(instrument + r) || (canDouble && this.samples.has(instrument + r + 'b')),
@@ -121,12 +135,7 @@ class SampleBank {
     if (take) {
       const flag = take === 'picked' ? 'p' : 's';
       const a = this.samples.get(id + flag);
-      if (a) {
-        const b = instrument === 'kit' ? this.samples.get(id + 't') : undefined;
-        const second = b && lastTake.get(id + flag) === 0;
-        lastTake.set(id + flag, second ? 1 : 0);
-        return { root, sample: b && second ? b : a };
-      }
+      if (a) return { root, sample: a };
     }
     const first = this.samples.get(id);
     const second = canDouble ? this.samples.get(id + 'b') : undefined;
@@ -158,6 +167,7 @@ export class SampleBand {
   private lastTake = new Map<string, number>();
   private data = new Float32Array(512);
   private disposed = false;
+  private openHat?: GainNode;
   private get context() {
     return (this.ctx ??= new AudioContext({ latencyHint: 'interactive' }));
   }
@@ -190,10 +200,12 @@ export class SampleBand {
     if (ctx.state !== 'running') throw Error('Audio unavailable. Check your output and press play again.');
     if (!this.bus) {
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -13;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.17;
+      // Let the stick attack through before controlling the body of the hit.
+      comp.threshold.value = -11;
+      comp.knee.value = 9;
+      comp.ratio.value = 3;
+      comp.attack.value = 0.018;
+      comp.release.value = 0.105;
       this.tap = ctx.createAnalyser();
       this.tap.fftSize = 512;
       this.bus = ctx.createGain();
@@ -213,6 +225,7 @@ export class SampleBand {
   stop() {
     for (const src of this.active) src.stop();
     this.active.clear();
+    this.openHat = undefined;
     if (this.bus && this.ctx) {
       const now = this.ctx.currentTime;
       this.bus.gain.cancelScheduledValues(now);
@@ -241,12 +254,13 @@ export class SampleBand {
       channel === 'lead' || instrument === 'kit',
       this.lastTake,
       hit.take,
+      hit.level,
     );
     if (!picked) return;
     const { sample, root } = picked;
     const isGuitar = instrument === 'clean' || instrument === 'drive';
     const releaseTail = isGuitar ? 0.055 : 0.014;
-    const volume = instrument === 'kit' ? kitVolume[key] : volumes[instrument];
+    const volume = instrument === 'kit' ? kitGain[key] : volumes[instrument];
     const gain = ctx.createGain();
     // Let acoustic drums and cymbals ring over the following beat.
     const end =
@@ -279,9 +293,26 @@ export class SampleBand {
     gain.gain.linearRampToValueAtTime(level, attackEnd);
     gain.gain.setValueAtTime(level, releaseStart);
     gain.gain.linearRampToValueAtTime(0, end + releaseTail);
+    if (instrument === 'kit' && (key === 42 || key === 46)) {
+      // Closing the pedal damps a previous open hit, even across a loop.
+      if (this.openHat) {
+        const previous = this.openHat.gain;
+        if (previous.cancelAndHoldAtTime) previous.cancelAndHoldAtTime(time);
+        else previous.cancelScheduledValues(time);
+        previous.linearRampToValueAtTime(0, time + 0.018);
+      }
+      this.openHat = key === 46 ? gain : undefined;
+    }
     src.start(time, sample.offset + (hit.tech === 'hammer' || hit.tech === 'slide' ? 0.035 : 0));
     const pan = ctx.createStereoPanner();
-    pan.pan.value = channel === 'rhythm' ? -0.32 : channel === 'lead' ? 0.09 : key === 42 ? 0.19 : 0;
+    pan.pan.value =
+      channel === 'rhythm'
+        ? -0.32
+        : channel === 'lead'
+          ? 0.09
+          : instrument === 'kit'
+            ? (placement[key] ?? 0)
+            : 0;
     src.connect(gain).connect(pan).connect(this.bus!);
     if (channel === 'lead') pan.connect(this.delay!);
     this.active.add(src);

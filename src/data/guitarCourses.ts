@@ -1,3 +1,4 @@
+import type { DrumDirection } from '../importers/songBook.ts';
 import type { GrooveStyleId } from '../audio/backingTrackEngine.ts';
 import type { LessonNoteDefinition } from '../types/lesson.ts';
 import { midiToNoteLabel } from '../utils/noteFromFrequency.ts';
@@ -36,6 +37,7 @@ export interface GuitarCourse {
   beatsPerBar: number;
   totalBars: number;
   defaultGroove: GrooveStyleId;
+  drums?: DrumDirection;
   sections?: readonly {name:string;first:number;last:number}[];
   barChords: readonly string[]; // length === totalBars
   notes: readonly CourseTabNote[];

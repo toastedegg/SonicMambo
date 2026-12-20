@@ -1,3 +1,4 @@
+import { drumPhrase } from './drummer.ts';
 import { nextPracticeRound } from '../utils/nextPracticeRound.ts';
 import { grooveBeat, handoff, leadLine, type BandMix, type Hit } from './arrangement.ts';
 import type { SampleBand } from './sampleBand.ts';
@@ -167,6 +168,7 @@ export class EarSession {
     } else if (mode !== 'demo' && this.question) {
       this.pending.push(...handoff(this.question - 1, count));
     }
+    const drums = drumPhrase(p.notes, p.offset, p.beats, course.drums);
     const total = this.hunting ? p.beats : this.beats;
     for (let i = 0; i < total; i++) {
       const local = i < this.question ? i : (i - this.question) % p.beats;
@@ -178,7 +180,10 @@ export class EarSession {
           this.pending.push({ channel: 'cue', instrument: 'kit', key: 42, level: 0.8, at: i, length: 0.25 });
       } else
         this.pending.push(
-          ...grooveBeat(style, chord, local, i >= this.question).map((h) => ({ ...h, at: h.at + i - local })),
+          ...grooveBeat(style, chord, local, i >= this.question, drums).map((h) => ({
+            ...h,
+            at: h.at + i - local,
+          })),
         );
     }
     this.pending.sort((a, b) => a.at - b.at);

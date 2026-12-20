@@ -1,0 +1,24 @@
+{
+  "bpm": 92,
+  "sections": [
+    {
+      "name": "Hold back",
+      "bars": 2,
+      "drums": {
+        "feel": "half-time",
+        "energy": 67,
+        "fill": "none"
+      }
+    },
+    {
+      "name": "Lift",
+      "bars": 2,
+      "drums": {
+        "feel": "driving",
+        "energy": 96,
+        "fill": "toms",
+        "kick": "X..x..x.X.x...x."
+      }
+    }
+  ]
+}
