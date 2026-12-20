@@ -1,5 +1,4 @@
 .spectra .sp-dialog.roadmap {
-  width: min(92vw, 550px);
   color: #faf7f2;
   background: radial-gradient(ellipse at 78% 25%, #22223f 0, #141522 38%, #101118 68%);
   border-color: #e1d9ff30;
