@@ -8,11 +8,13 @@ internal sealed class MonitorBuffer
     private readonly int _capacity, _mask, _preroll;
     private long _read, _written;
     private bool _playing;
+    public int Underruns { get; private set; }
     private double _fraction, _correction;
 
-    public MonitorBuffer(int chunk, int asioBlock)
+    public MonitorBuffer(int chunk, int asioBlock, bool eventDriven = false)
     {
-        _preroll = chunk * 3 + asioBlock;
+        // Shared audio wakes once per period. waveOut may request three at once.
+        _preroll = (eventDriven ? chunk + chunk / 2 : chunk * 3) + asioBlock;
         _capacity = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)(_preroll * 6));
         _mask = _capacity - 1;
         _samples = new float[2 * _capacity];
@@ -32,7 +34,7 @@ internal sealed class MonitorBuffer
         Volatile.Write(ref _written, write + frames);
     }
 
-    public void Read(Span<short> stereo)
+    public void Read(Span<float> stereo)
     {
         int frames = stereo.Length / 2;
         long read = _read;
@@ -47,6 +49,7 @@ internal sealed class MonitorBuffer
         if ((!_playing && available < _preroll) || available < frames * 1.002 + 2)
         {
             // Never consume a partial block and repeatedly splice silence into it.
+            if (_playing) Underruns++;
             stereo.Clear();
             _playing = false;
             _correction = 0;
@@ -63,8 +66,8 @@ internal sealed class MonitorBuffer
             int a = ((int)(read + (int)cursor) & _mask) * 2;
             int b = (a + 2) % _samples.Length;
             float x = (float)(cursor - (int)cursor);
-            stereo[2 * i] = Pcm(_samples[a] + x * (_samples[b] - _samples[a]));
-            stereo[2 * i + 1] = Pcm(_samples[a + 1] + x * (_samples[b + 1] - _samples[a + 1]));
+            stereo[2 * i] = Limit(_samples[a] + x * (_samples[b] - _samples[a]));
+            stereo[2 * i + 1] = Limit(_samples[a + 1] + x * (_samples[b + 1] - _samples[a + 1]));
             cursor += 1 + _correction;
         }
         int consumed = (int)cursor;
@@ -72,6 +75,5 @@ internal sealed class MonitorBuffer
         Volatile.Write(ref _read, read + consumed);
     }
 
-    private static short Pcm(float value) =>
-        float.IsFinite(value) ? (short)(Math.Clamp(value, -1f, 1f) * 32767) : (short)0;
+    private static float Limit(float value) => float.IsFinite(value) ? Math.Clamp(value, -1f, 1f) : 0;
 }

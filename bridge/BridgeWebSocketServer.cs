@@ -314,7 +314,8 @@ public sealed class BridgeWebSocketServer : IDisposable
                     }
                     catch { error = "Windows audio output unavailable."; }
                     var bytes = JsonSerializer.SerializeToUtf8Bytes(new {
-                        type = "outputs", devices, active = _asio.ActiveMirrorDevice, error
+                        type = "outputs", devices, active = _asio.ActiveMirrorDevice, error,
+                        sharedPeriodMs = _asio.SharedOutputPeriodMs, underruns = _asio.MirrorUnderruns
                     });
                     await client.Gate.WaitAsync(_cts.Token);
                     try { await client.Socket.SendAsync(bytes, WebSocketMessageType.Text, true, _cts.Token); }

@@ -136,6 +136,9 @@ public sealed unsafe class AsioHost : IDisposable
     public bool IsRunning => _running;
     public string? LastError { get; private set; }
 
+    public double? SharedOutputPeriodMs => Volatile.Read(ref _mirror)?.PeriodMs;
+    public int MirrorUnderruns => Volatile.Read(ref _mirror)?.Underruns ?? 0;
+
     public int? ActiveMirrorDevice
     {
         get
@@ -240,7 +243,7 @@ public sealed unsafe class AsioHost : IDisposable
                     return "Output device index out of range.";
             }
 
-            if (Volatile.Read(ref _mirror) != null && Volatile.Read(ref _activeMirrorDevice) == target)
+            if (Volatile.Read(ref _mirror)?.Running == true && Volatile.Read(ref _activeMirrorDevice) == target)
             {
                 _mirrorChoiceExplicit = true;
                 _desiredMirrorDevice = target;

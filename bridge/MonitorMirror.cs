@@ -86,6 +86,11 @@ internal sealed unsafe class MonitorMirror : IDisposable
 
     private readonly int _chunkFrames;
     private readonly MonitorBuffer _audio;
+    private readonly SharedMonitor? _shared;
+    private readonly float[] _waveSamples = [];
+    public bool Running => _shared?.Running ?? _worker?.IsAlive == true;
+    public double? PeriodMs => _shared?.PeriodMs;
+    public int Underruns => _audio.Underruns;
     private readonly bool[] _prepared = new bool[BufferCount];
 
     private short* _pcmBuffers;
@@ -132,9 +137,17 @@ internal sealed unsafe class MonitorMirror : IDisposable
         if (deviceId >= 0 && (uint)deviceId >= numDevs)
             throw new ArgumentOutOfRangeException(nameof(deviceId), deviceId, $"Device id {deviceId} is out of range (0..{(int)numDevs - 1}).");
 
+        _shared = SharedMonitor.Open(deviceId, sampleRate, asioBlock);
+        if (_shared != null)
+        {
+            _audio = _shared.Audio;
+            return;
+        }
+
         // waveOut commonly reports multiple completed blocks in one event.
         _chunkFrames = Math.Clamp(sampleRate / 150, 128, 1280);
         _audio = new MonitorBuffer(_chunkFrames, asioBlock);
+        _waveSamples = new float[_chunkFrames * Channels];
 
         try
         {
@@ -233,7 +246,9 @@ internal sealed unsafe class MonitorMirror : IDisposable
                     break;
 
                 short* dst = _pcmBuffers + i * _chunkFrames * Channels;
-                _audio.Read(new Span<short>(dst, _chunkFrames * Channels));
+                _audio.Read(_waveSamples);
+                for (int j = 0; j < _waveSamples.Length; j++)
+                    dst[j] = (short)(_waveSamples[j] * 32767);
 
                 if (waveOutWrite(_hWaveOut, hdr, hdrSize) != MMSYSERR_NOERROR)
                     return;
@@ -251,6 +266,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
     private void Cleanup()
     {
         Volatile.Write(ref _disposed, 1);
+        _shared?.Dispose();
         _stop = true;
         _doneEvent?.Set();
 
