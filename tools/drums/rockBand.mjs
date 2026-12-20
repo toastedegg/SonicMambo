@@ -70,3 +70,54 @@ export function rockBand({ bpm, beats, hits }, barChords) {
   }
   return { bass, rhythm };
 }
+
+// Alternate a held bass note with a tighter bar. Let the last pickup
+// approach the next root from above instead of always repeating a fifth.
+function bassPerformance(bass, beats) {
+  const played = bass.filter((hit, i) => {
+    const beat = hit.at % 4;
+    const firstBar = Math.floor(hit.at / 4) % 2 === 0;
+    const quickDouble = beat > 0 && beat < 1 && bass[i + 1]?.at - hit.at < 1.05;
+    return !(firstBar && quickDouble);
+  });
+  return played.map((hit, i) => {
+    const next = played[i + 1];
+    const gap = (next?.at ?? beats) - hit.at;
+    const pickup = hit.at % 4 >= 3 && gap < 0.58;
+    const offbeat = hit.at % 1 > 0.1;
+    return {
+      ...hit,
+      at: hit.at + (offbeat ? 0.009 : 0),
+      key: pickup && next ? next.key + 2 : hit.key,
+      take: offbeat && i % 2 === 0 ? undefined : hit.take,
+      length: Math.min(1.98, gap * (pickup ? 0.65 : offbeat ? 0.76 : 0.957)),
+      level: Math.min(0.99, hit.level * (offbeat ? 0.92 : 1.02)),
+    };
+  });
+}
+
+// A short two-string response to a syncopated kick in the second bar.
+// Keep the first chord open to establish the harmony.
+export function studioParts({ bass, rhythm }, { hits, beats }) {
+  const guitar = rhythm.map((hit) => ({ ...hit }));
+  for (const root of rhythm.filter((hit) => hit.at > 0 && hit.at % 8 === 4)) {
+    const kick = hits.find((hit) => hit.key === 36 && hit.at > root.at + 0.45 && hit.at < root.at + 0.9);
+    if (!kick) continue;
+    for (const string of guitar) {
+      if (string.at >= root.at && string.at < root.at + 0.1) {
+        string.length = kick.at - string.at - 0.048;
+      }
+    }
+    guitar.push(
+      { ...root, at: kick.at + 0.004, length: 0.215, level: 0.53 },
+      { ...root, at: kick.at + 0.017, length: 0.19, level: 0.38, key: root.key + 7 },
+    );
+  }
+  const strokes = guitar
+    .sort((a, b) => a.at - b.at)
+    .map((hit) => ({
+      ...hit,
+      touch: hit.length < 0.4 ? 'short' : hit.at % 4 >= 1.9 ? 'soft' : 'hard',
+    }));
+  return { bass: bassPerformance(bass, beats), rhythm: strokes };
+}

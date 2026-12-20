@@ -1,13 +1,19 @@
 import { execFileSync } from 'node:child_process';
+import { bassStem } from './bass.mjs';
+import { drumRoom } from './liveKit.mjs';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ffmpeg from 'ffmpeg-static';
 import { analyzeSample, anchors } from '../../src/audio/sampleBand.ts';
 import { layerIndex, layers, kitGain, placement } from '../../src/audio/kit.ts';
 
-const rate = 44100;
+export const rate = 44100;
 function decode(name, transpose) {
   const file = fileURLToPath(new URL('../../public/band/' + name + '.mp3', import.meta.url));
+  return decodeSample(file, transpose);
+}
+
+export function decodeSample(file, transpose = 0) {
   const changePitch = transpose
     ? ['-af', 'aresample=' + rate + ',asetrate=' + Math.round(rate * 2 ** (transpose / 12))]
     : [];
@@ -64,7 +70,40 @@ function voice(hit, last) {
 
 // Stereo audition of the same strokes as the web sampler, without the
 // browser's final full-band compressor. Preserve cymbal tails after the bar.
-export function render({ bpm, beats, hits }, bank = new Map()) {
+export function render(track, bank = new Map(), bassLibrary) {
+  const { audio, length } = renderSamples(track, bank, bassLibrary);
+  return encodeStereo(audio, length);
+}
+
+export function renderSamples(track, bank, bassLibrary) {
+  if (!bassLibrary) return renderEnsemble(track, bank);
+  const bass = track.hits.filter((hit) => hit.channel === 'bass');
+  const other = track.hits.filter((hit) => hit.channel !== 'bass');
+  const { audio, length } = renderEnsemble({ ...track, hits: other }, bank);
+  const framesPerBeat = (rate * 60) / track.bpm;
+  const stem = bassStem(bass, bassLibrary, length, framesPerBeat, bank, decodeSample);
+  for (let i = 0; i < length; i++) {
+    audio[i * 2] += stem[i];
+    audio[i * 2 + 1] += stem[i];
+  }
+  return { audio, length };
+}
+
+function renderEnsemble(track, bank) {
+  if (!track.liveKit) return renderDry(track, bank);
+  const kit = track.hits.filter((hit) => hit.channel === 'drums');
+  const instruments = track.hits.filter((hit) => hit.channel !== 'drums');
+  const { audio, length } = renderDry({ ...track, hits: kit }, bank);
+  const tail = Math.ceil(((track.beats * 60) / track.bpm + 0.45) * rate);
+  const frames = Math.max(length, tail);
+  drumRoom(audio, frames, rate);
+  if (!instruments.length) return { audio, length: frames };
+  const dry = renderDry({ ...track, hits: instruments }, bank);
+  for (let i = 0; i < dry.length * 2; i++) audio[i] += dry.audio[i];
+  return { audio, length: Math.max(frames, dry.length) };
+}
+
+function renderDry({ bpm, beats, hits }, bank) {
   if (!ffmpeg || !existsSync(ffmpeg)) throw Error('Install ffmpeg-static or use --midi-only.');
   const framesPerBeat = (rate * 60) / bpm;
   const last = new Map();
@@ -109,6 +148,10 @@ export function render({ bpm, beats, hits }, bank = new Map()) {
       mixTake(other, first + offset, right * 0.91, left * 0.91);
     }
   }
+  return { audio, length };
+}
+
+export function encodeStereo(audio, length) {
   let peak = 0;
   for (const value of audio) peak = Math.max(peak, Math.abs(value));
   if (!peak) throw Error('Silent arrangement. Add at least one hit.');

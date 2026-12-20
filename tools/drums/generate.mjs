@@ -9,7 +9,10 @@ import { parseSongBook, validateDrums } from '../../src/importers/songBook.ts';
 import { midi } from './midi.mjs';
 import { analyze, measureAudio } from './analyze.mjs';
 import { render } from './render.mjs';
-import { rockBand } from './rockBand.mjs';
+import { rockBand, studioParts } from './rockBand.mjs';
+import { phraseBass } from './bass.mjs';
+import { renderStudio } from './studio.mjs';
+import { playDrums } from './liveKit.mjs';
 
 const string = { type: 'string' };
 const flag = { type: 'boolean' };
@@ -21,6 +24,9 @@ const { values } = parseArgs({
     out: string,
     'midi-only': flag,
     backing: flag,
+    'live-kit': flag,
+    guitars: string,
+    bass: string,
     help: flag,
     feel: string,
     fill: string,
@@ -68,6 +74,8 @@ function drumPlan({ part, island }) {
 }
 
 function generate() {
+  if (values.bass && !values.backing) throw Error('Use --bass with --backing.');
+  if (values.guitars && !values.backing) throw Error('Use --guitars with --backing.');
   if (values.plan && (values.island || values.book)) throw Error('Choose a plan or an island.');
   if (values.plan && values.backing)
     throw Error('Use --backing with --island so the arrangement has chords.');
@@ -104,26 +112,38 @@ function generate() {
       span,
       direction,
     );
+    const strokes = [];
     for (let b = 0; b < span; b++) {
-      for (const hit of drumBeat('hard-rock', b, false, phrase)) hits.push({ ...hit, at: beats + hit.at });
+      strokes.push(...drumBeat('hard-rock', b, false, phrase));
     }
+    strokes.sort((a, b) => a.at - b.at);
+    const played = values['live-kit'] ? playDrums(strokes, span, beats / 4, direction) : strokes;
+    for (const hit of played) hits.push({ ...hit, at: beats + hit.at });
     beats += span;
   }
   hits.sort((a, b) => a.at - b.at);
   const out = resolve(values.out ?? 'reports/drums/' + (values.island ?? 'preview'));
-  const track = { bpm, beats, hits };
+  const track = { bpm, beats, hits, liveKit: values['live-kit'] };
   const json = (obj) => JSON.stringify(obj, null, 2) + '\n';
   const files = { 'plan.json': json(arranged), 'hits.json': json(track), 'drums.mid': midi(track) };
   const samples = new Map();
   if (!values['midi-only']) files['drums.wav'] = render(track, samples);
   if (values.backing) {
     const chords = course.part.barChords;
-    const { bass, rhythm } = rockBand(track, chords);
-    const band = { bpm, beats, hits: [...hits, ...bass, ...rhythm].sort((a, b) => a.at - b.at) };
+    const parts = rockBand(track, chords);
+    const prepared = values.guitars ? studioParts(parts, track) : parts;
+    const { rhythm } = prepared;
+    const bass = values.bass ? phraseBass(prepared.bass, beats) : prepared.bass;
+    const band = { ...track, hits: [...hits, ...bass, ...rhythm].sort((a, b) => a.at - b.at) };
     files['band.json'] = json({ ...band, chords });
     files['bass.mid'] = midi({ bpm, beats, hits: bass }, 'bass');
     files['rhythm.mid'] = midi({ bpm, beats, hits: rhythm }, 'rhythm');
-    if (!values['midi-only']) files['band.wav'] = render(band, samples);
+    if (!values['midi-only']) {
+      if (values.bass) files['bass.wav'] = render({ bpm, beats, hits: bass }, samples, values.bass);
+      files['band.wav'] = values.guitars
+        ? renderStudio(band, values.guitars, samples, values.bass)
+        : render(band, samples, values.bass);
+    }
   }
   const analysis = analyze(track, files['drums.wav']);
   if (files['band.wav']) analysis.bandAudio = measureAudio(files['band.wav']);
@@ -148,6 +168,9 @@ if (values.help) {
   console.log(
     'npm run drums -- (--island ID [--book FILE] | --plan FILE) [--out DIR] [--midi-only]\n' +
       'Use --backing with a rock island to add bass and rhythm guitar from the score and kick pattern.\n' +
+      'Add --guitars DIR for a local Black And Green Guitars library containing Samples/.\n' +
+      'Add --bass DIR for a local Black And Blue Basses library containing Samples/.\n' +
+      'Use --live-kit for drummer timing, ghost notes and a stereo room mix.\n' +
       'Overrides: --feel driving|straight|half-time|shuffle --energy 1..100 --fill none|snare|toms\n' +
       'Lanes: --kick GRID --snare GRID --hats GRID. Each uses 16 steps with X, x, g or .',
   );
