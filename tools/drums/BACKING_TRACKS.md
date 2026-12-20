@@ -24,7 +24,9 @@ Use `--book path/to/course.json` to supply another exported course. `--backing` 
 
 `--midi-only` skips audio rendering. A MIDI file records notes and timing. The instrument playing those notes determines the final timbre. The preview uses Sonic Mambo's recordings, with a separate take for each side of the rhythm guitar and a short stagger for each string. The guitar MIDI describes one performance. To reproduce the stereo effect in a DAW, assign independent takes or a double-tracking patch to that part.
 
-This experiment stays in the authoring tool. The live learner still uses the existing player. The offline audition excludes the browser's bus compressor, input monitoring, scoring and count-in.
+The built-in song uses the Take 7 pack in Notes, Groove, Performance and whole-phrase practice. Each exercise loads only its own three parts. The mixer starts at the reference balance. In Notes, the band plays under the example and leaves the answer untimed. Timed exercises keep the four stick clicks before beat one. Whole-phrase practice has backing on both passes. The web player fades long cymbals after the musical boundary to keep the next entry clear.
+
+The offline audition excludes the browser's bus compressor, input monitoring, scoring and count-in. Other books, imports, changed tempos or grooves, and unavailable packs use the existing recorded sample player.
 
 ## Two-guitar audition
 

@@ -1,4 +1,6 @@
 import { drumKeys, kitGain, layerIndex, layers, placement } from './kit.ts';
+import type { GuitarCourse } from '../data/guitarCourses.ts';
+import { LessonBand } from './lessonBand.ts';
 import { registerOutput, releaseOutput } from './output.ts';
 import type { BandMix, Hit, Instrument } from './arrangement.ts';
 
@@ -161,6 +163,7 @@ const bank = new SampleBank();
 export class SampleBand {
   private ctx: AudioContext | null = null;
   private bus?: GainNode;
+  private backing = new LessonBand();
   private tap?: AnalyserNode;
   private delay?: DelayNode;
   private active = new Set<AudioScheduledSourceNode>();
@@ -192,11 +195,16 @@ export class SampleBand {
     for (const v of this.data) sum += v * v;
     return Math.min(1, Math.sqrt(sum / this.data.length) * 6);
   }
-  async prepare() {
+  async prepare(course?: GuitarCourse) {
     const ctx = this.context;
     // Resume synchronously in the play gesture, even on the first cold load.
-    await Promise.all([ctx.resume(), registerOutput(ctx), bank.load(ctx)]);
-    if (this.disposed) return '';
+    const [parts] = await Promise.all([
+      this.backing.load(ctx, course),
+      ctx.resume(),
+      registerOutput(ctx),
+      bank.load(ctx),
+    ]);
+    if (this.disposed) return;
     if (ctx.state !== 'running') throw Error('Audio unavailable. Check your output and press play again.');
     if (!this.bus) {
       const comp = ctx.createDynamicsCompressor();
@@ -221,8 +229,13 @@ export class SampleBand {
     }
     if (!primaryKeys.every((k) => bank.samples.has(k)))
       throw Error('Recordings unavailable. Check your connection and press play to retry.');
+    if (parts) return this.backing.connect(ctx, this.bus, parts);
+  }
+  cancelLoad() {
+    this.backing.cancelLoad();
   }
   stop() {
+    this.backing.stop();
     for (const src of this.active) src.stop();
     this.active.clear();
     this.openHat = undefined;

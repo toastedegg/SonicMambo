@@ -38,6 +38,8 @@ export interface GuitarCourse {
   totalBars: number;
   defaultGroove: GrooveStyleId;
   drums?: DrumDirection;
+  /** Built-in course audio only. Never populated from user imports. */
+  backingId?: string;
   sections?: readonly {name:string;first:number;last:number}[];
   barChords: readonly string[]; // length === totalBars
   notes: readonly CourseTabNote[];
