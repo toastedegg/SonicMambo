@@ -4,17 +4,17 @@ An ear-training app for guitar with live pitch feedback, recorded instruments an
 
 ## Play by ear with Spectra
 
-From Home, choose **Explore courses → Blues**, then pick a song, scale or technique course. The [song course](src/data/song.json) for 《狗尿馆》 has six islands. Imports appear under their own categories. Use `/?view=roadmap` for the map, `/?view=stage` for independent practice and `/?legacy=1` for the earlier interface.
+From Home, choose **Explore courses → Blues**, then pick a song, scale or technique course. The [song course](src/data/song.json) for 《狗尿馆》 has six phrases and 18 islands. Each phrase has its own Notes, Groove and Performance islands. Imports appear under their own categories. Use `/?view=roadmap` for the map, `/?view=stage` for independent practice and `/?legacy=1` for the earlier interface.
 
-Before entering a course, choose **Open Mic** or **Audio Interface**, enable guitar input, test the headphones and play one clear note. Confirm that you can hear both. The check lasts until the input changes or the page reloads. A minute without signal offers a recheck without discarding progress. The app does not store sound-check audio.
+Browse the map with input off. Tap the highlighted island to open sound check. Choose **Open Mic** or **Audio Interface**, enable guitar input, test the headphones and play one clear note. Confirm that you can hear both. The check lasts until the input changes or the page reloads. A minute without signal offers a recheck without discarding progress. The app does not store sound-check audio.
 
-An unlocked island offers **Start**, **Resume** at the next unfinished step, or **Practice** to replay the final performance. Clearing site data removes imported courses and saved progress. To confirm a successful sound check or advance after a matched phrase, use the button or play E2, G2 and B2 separately in order within three seconds.
+An unlocked island offers **Start**, **Resume** at the next unfinished step, or **Practice** to replay that island. Each completed island returns you to the map and unlocks the next one. Clearing site data removes imported courses and saved progress. To confirm a successful sound check or advance after a matched phrase, use the button or play E2, G2 and B2 separately in order within three seconds.
 
 1. **Notes** plays a complete phrase. After two clicks, match pitches at any speed. The boxes rise half a box per fret and scale together to fit large intervals. The first position and landing note are visible. Tap the active box or press H for a hint. Multipart islands teach each phrase in order, then join them in an untimed **Together** step.
 2. **Groove** counts four with recorded drumsticks. Start with the kick on beat one and keep time with the band at the course tempo. A clock in a box means the attack was early or late.
 3. **Performance** hides the boxes. Both timed stages require the opening downbeat and at least 85% of notes on time. After three missed takes, press Play for another set at that stage. A pass earns **Complete** and a perfect performance earns a diamond.
 
-**Score** opens notation and TAB on request. The course grades single pitches and their timing. For a half-step bend, it checks the destination pitch. It cannot judge exact fingerings, bend shape or chords. **Library** also offers independent practice with selectable bar ranges. Space toggles playback outside controls, R replays and Escape pauses or closes a dialog.
+**Score** opens notation and TAB on request. The course grades single pitches and their timing. For a half-step bend, it checks the destination pitch. It cannot judge exact fingerings, bend shape or chords. **Library** plays a whole phrase at course tempo without grading. You can listen with input off. Space toggles playback outside controls, R replays and Escape pauses or closes a dialog.
 
 The sampled band plays in the browser, including when a desktop interface is connected. Sound settings control tone and instrument levels. Independent practice also offers groove and tempo changes. The [sample bank](public/band/LICENSE.txt) loads 64 primary recordings first and 84 alternate or dynamic takes afterward, about 4.8 MB in total. If a required sample fails to load, retry playback. Optional takes can use the original recording for that key.
 

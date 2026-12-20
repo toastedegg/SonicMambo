@@ -52,12 +52,14 @@ function Sheet({
   close,
   wide,
   roadmap,
+  check,
   children,
 }: {
   title: string;
   close: () => void;
   wide: boolean;
   roadmap: boolean;
+  check?: string;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -69,7 +71,7 @@ function Sheet({
   return (
     <dialog
       aria-label={title}
-      className={'sp-dialog' + (wide ? ' expanded' : roadmap ? ' roadmap' : '')}
+      className={'sp-dialog' + (check ? ' entry-check' : wide ? ' expanded' : roadmap ? ' roadmap' : '')}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
@@ -81,7 +83,10 @@ function Sheet({
     >
       <div className="sp-content">
         <div className="sp-cap">
-          <h2>{title}</h2>
+          <div>
+            {check && <div className="home-kicker">{check}</div>}
+            <h2>{title}</h2>
+          </div>
           <button type="button" onClick={close} aria-label="Close">
             ×
           </button>
@@ -517,6 +522,7 @@ export function SpectraPanels(props: Props) {
       close={() => open(null)}
       wide={wide}
       roadmap={panel === 'songs'}
+      check={panel === 'input' ? props.soundCheck?.context : undefined}
       key={panel}
     >
       {panel === 'recording' && <LocalTrack {...props} />}

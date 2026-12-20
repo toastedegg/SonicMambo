@@ -171,3 +171,40 @@
     margin-right: 34px;
   }
 }
+
+/* Entry is a full-screen step, separate from the everyday input settings sheet. */
+.spectra .sp-dialog.entry-check {
+  width: 100%;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 36%, #22223b, #0a0b13 68%);
+}
+.entry-check[open] {
+  display: flex;
+}
+.entry-check .sp-content {
+  width: min(100%, 488px);
+  margin: auto;
+  padding-block: max(env(safe-area-inset-top), 16px) max(env(safe-area-inset-bottom), 16px);
+}
+.entry-check .sp-cap {
+  position: static;
+  background: transparent;
+  border: none;
+  padding-bottom: 0;
+}
+.entry-check .sp-cap h2 {
+  margin-top: 7px;
+  font-size: clamp(28px, 5vw, 38px);
+}
+.entry-check .home-kicker {
+  color: #b2eaf9;
+  overflow-wrap: anywhere;
+}
+.entry-check .sound-check .sp-primary {
+  background: linear-gradient(115deg, #ffebd8, #bffbff 50%, #e4c6ff);
+}

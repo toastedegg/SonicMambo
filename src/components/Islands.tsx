@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { courseInfo } from '../data/catalog';
-import { PASS_PERCENT } from '../audio/earSession';
 import { type SongBook, serializeSongBook } from '../importers/songBook';
-import { progress, standardBook, type Island, type Step } from '../data/songPath';
+import { labels, progress, standardBook, type Island, type Step } from '../data/songPath';
+import lessonArt from '../../art/lessons.json';
 import './islands.css';
 
 function download(book: SongBook, xml = false) {
@@ -23,47 +23,61 @@ export type MapProps = {
   start: (s: Step) => void;
   importBook: (b: SongBook) => void;
 };
-// Positions are a percentage of the route width, shared by the buttons and their connectors.
-const offsets = [0, 1, 0.55, -0.6, -1, -0.3].map((shift) => shift * 13);
-const offset = (index: number) => offsets[index % offsets.length];
-
-function Trail({ index, cleared }: { index: number; cleared: boolean }) {
-  const delta = offset(index + 1) - offset(index);
-  return (
-    <svg
-      className={cleared ? 'trail trail-complete' : 'trail'}
-      width="100%"
-      height="100%"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      fill="none"
-    >
-      <path d={`M0 0 C0 50 ${delta} 50 ${delta} 100`} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
+const goals = {
+  notes: 'Take your time',
+  groove: 'Play with the band',
+  finale: 'Play from memory',
+};
 
 export function Islands({ imported, book, islands, start, importBook }: MapProps) {
-  const { done, next, diamond, count, total } = progress(islands);
+  const { chapters, next, count, total } = progress(islands);
   const entry = courseInfo(book);
-  const [selected, select] = useState<Island | null>(null);
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Reopen a long course at the next playable island.
+    const node = current.current;
+    if (node && node.getBoundingClientRect().bottom > window.innerHeight) {
+      node.scrollIntoView({ block: 'center' });
+    }
+  }, []);
   const [error, setError] = useState('');
   return (
     <div className="archipelago">
       <section className="song-summary">
         <div className="home-kicker">
-          {entry.kind} · {count} / {total}
+          {entry.kind} · {count} / {total} islands
         </div>
         <h1>{book.title}</h1>
         <p>{book.artist}</p>
-        <div className="route-progress" aria-label={count + ' of ' + total + ' complete'}>
-          {islands.map((i) => (
-            <span key={i.id}>
-              <b style={{ width: (100 * i.stages.filter(done).length) / i.stages.length + '%' }} />
+        <div
+          className="route-progress"
+          role="progressbar"
+          aria-label="Islands complete"
+          aria-valuenow={count}
+          aria-valuemin={0}
+          aria-valuemax={total}
+        >
+          {chapters.map(({ phrase, lessons }) => (
+            <span key={phrase.id}>
+              {lessons.map(({ key, complete }) => (
+                <b key={key} className={complete ? 'done' : ''} />
+              ))}
             </span>
           ))}
         </div>
+        {next ? (
+          <>
+            <button className="path-next" onClick={() => start(next.entry)}>
+              <span className="home-kicker">Up next</span>
+              <span>
+                {islands[next.entry.index].name} · {labels[next.lesson]} <b aria-hidden>↗</b>
+              </span>
+            </button>
+            <p className="phrase-tip">{islands[next.entry.index].description}</p>
+          </>
+        ) : (
+          <p className="course-clear">✓ Course complete</p>
+        )}
         <details className="course-files">
           <summary>Course files</summary>
           <div className="exports">
@@ -87,96 +101,95 @@ export function Islands({ imported, book, islands, start, importBook }: MapProps
         {error && <small role="alert">{error}</small>}
       </section>
       <section className="island-route" aria-label="Course islands">
-        <ol>
-          {islands.map((item, i) => {
-            const current = i === next?.index;
-            const cleared = item.stages.every(done);
-            const perfect = cleared && diamond(item.stages[item.stages.length - 1]);
-            const locked = !current && !cleared;
-            return (
-              <li key={item.id} style={{ left: offset(i) + '%' }}>
-                {i < islands.length - 1 && <Trail index={i} cleared={cleared} />}
-                <button
-                  aria-current={current ? 'step' : undefined}
-                  disabled={locked}
-                  data-rank={perfect ? 'diamond' : cleared ? 'complete' : undefined}
-                  onClick={() => select(item)}
-                >
-                  <span className="land">
-                    <img className="island-icon" src={item.artwork} alt="" />
-                    {cleared && <b>{perfect ? '◆' : '✓'}</b>}
-                  </span>
-                  <span className="island-name">
-                    <small>
-                      {String(i + 1).padStart(2, '0')}
-                      {current
-                        ? ' · Up next'
-                        : perfect
-                          ? ' · Diamond'
-                          : cleared
-                            ? ' · Complete'
-                            : ' · Locked'}
-                    </small>
-                    {item.name}
-                    <span className="trail-progress">
-                      {item.stages.map((s) => (
-                        <i key={s.id} className={diamond(s) ? 'diamond' : done(s) ? 'done' : ''} />
-                      ))}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        {chapters.map(({ phrase, lessons }, i) => (
+          <section className="phrase-path" key={phrase.id} aria-labelledby={'phrase-' + i}>
+            <div className="phrase-heading">
+              <div>
+                <span className="home-kicker">
+                  Phrase {String(i + 1).padStart(2, '0')} · {phrase.scale}
+                </span>
+                <h2 id={'phrase-' + i}>{phrase.name}</h2>
+              </div>
+              <img src={phrase.artwork} alt="" />
+            </div>
+            {i === next?.entry.index && <p className="phrase-tip">{phrase.description}</p>}
+            <ol>
+              {lessons.map((island) => {
+                const active = island === next;
+                const { lesson, complete, diamond, entry, steps, completedSteps } = island;
+                const rank = complete ? (diamond ? 'diamond' : 'complete') : active ? 'current' : 'locked';
+                const action = complete
+                  ? 'Practice'
+                  : !active
+                    ? 'Locked'
+                    : completedSteps
+                      ? 'Resume'
+                      : 'Start';
+                return (
+                  <li key={island.key} data-rank={rank}>
+                    <button
+                      ref={active ? current : undefined}
+                      aria-current={active ? 'step' : undefined}
+                      disabled={rank === 'locked'}
+                      aria-label={
+                        action +
+                        ' ' +
+                        phrase.name +
+                        ' · ' +
+                        labels[lesson] +
+                        (diamond ? ' · Diamond' : complete ? ' · Complete' : '')
+                      }
+                      onClick={() => start(entry)}
+                    >
+                      <span className="land">
+                        <img src={lessonArt[lesson]} alt="" />
+                        {complete && <b>{diamond ? '◆' : '✓'}</b>}
+                      </span>
+                      <span className="island-name">
+                        {labels[lesson]}
+                        <small>
+                          {complete
+                            ? diamond
+                              ? 'Diamond · Practice'
+                              : 'Complete · Practice'
+                            : active && completedSteps
+                              ? entry.name
+                              : goals[lesson]}
+                        </small>
+                        {steps.length > 1 && active && (
+                          <span className="trail-progress" aria-hidden>
+                            {steps.map((step, index) => (
+                              <i key={step.id} className={index < completedSteps ? 'done' : ''} />
+                            ))}
+                          </span>
+                        )}
+                      </span>
+                      {active && (
+                        <span className="path-action">
+                          {action} <b>→</b>
+                        </span>
+                      )}
+                      {rank === 'locked' && (
+                        <svg
+                          className="path-lock"
+                          viewBox="0 0 20 22"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          aria-hidden
+                        >
+                          <rect x="2" y="9" width="16" height="11" rx="3" />
+                          <path d="M5 9V6a5 5 0 0 1 10 0v3" />
+                        </svg>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
       </section>
-      {selected && <IslandPrompt island={selected} done={done} start={start} close={() => select(null)} />}
     </div>
-  );
-}
-
-function IslandPrompt({
-  island,
-  done,
-  start,
-  close,
-}: {
-  island: Island;
-  done: (s: Step) => boolean;
-  start: MapProps['start'];
-  close: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
-  const next = island.stages.find((s) => !done(s));
-  const finalStage = island.stages[island.stages.length - 1];
-  const action = !next ? 'Practice' : next === island.stages[0] ? 'Start' : 'Resume';
-  return (
-    <dialog className="island-panel" ref={dialog} aria-labelledby="island-prompt-title" onCancel={close}>
-      <button className="dismiss" aria-label="Close" onClick={close}>
-        ×
-      </button>
-      <img src={island.artwork} alt="" />
-      <div className="home-kicker">
-        {island.scale} · {finalStage.course.tempoBpm} BPM
-      </div>
-      <h2 id="island-prompt-title">{island.name}</h2>
-      <p>{island.description}</p>
-      {!next && <p>Play the full phrase again. Reach {PASS_PERCENT}% to pass or 100% for a diamond.</p>}
-      <button
-        className="home-play"
-        onClick={() => {
-          close();
-          start(next ?? finalStage);
-        }}
-      >
-        {action}
-        <span aria-hidden>→</span>
-      </button>
-    </dialog>
   );
 }

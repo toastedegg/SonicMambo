@@ -1,6 +1,7 @@
 import { openGuitarScore, MAX_SCORE_BYTES } from '../importers/guitarScore';
 import { type SongBook, parseSongBook, serializeSongBook } from '../importers/songBook';
 import type { GuitarCourse } from './guitarCourses';
+import { lessonIslands } from './lessonIslands';
 import { linkPhrases } from './linkPhrases';
 import { readCourseProgress } from '../utils/courseProgress';
 import score from './lead.musicxml?raw';
@@ -68,20 +69,36 @@ export function buildPath(book: SongBook) {
 }
 export type Island = ReturnType<typeof buildPath>[number];
 export type Step = Island['stages'][number];
-export function progress(islands: Island[]) {
+// The exported book calls each phrase an island. Keep that file format and
+// its saved step IDs stable while presenting three playable islands per phrase.
+export function progress(phrases: Island[]) {
   const { courses } = readCourseProgress();
-  const flat = islands.flatMap((i) => i.stages);
   const done = (s: Step) => !!courses[s.id]?.completed;
-  const next = flat.find((s) => !done(s));
+  const chapters = phrases.map((phrase) => ({
+    phrase,
+    lessons: lessonIslands(phrase.stages, done).map((group) => ({
+      ...group,
+      key: phrase.id + '.' + group.lesson,
+      diamond: group.lesson !== 'notes' && courses[group.entry.id]?.bestAccuracy === 1,
+    })),
+  }));
+  const path = chapters.flatMap((chapter) => chapter.lessons);
   return {
-    done,
-    next,
-    finished: !next,
-    count: flat.filter(done).length,
-    total: flat.length,
-    diamond: (s: Step) => s.lesson !== 'notes' && courses[s.id]?.bestAccuracy === 1,
+    chapters,
+    next: path.find((lesson) => !lesson.complete),
+    count: path.filter((lesson) => lesson.complete).length,
+    total: path.length,
   };
 }
+
+export function restoredLesson(phrases: Island[], key: string | null) {
+  const { chapters, next } = progress(phrases);
+  if (!key) return next?.entry;
+  const requested = chapters.flatMap((chapter) => chapter.lessons).find((item) => item.key === key);
+  if (requested && (requested.complete || requested === next)) return requested.entry;
+  return undefined;
+}
+
 // Keep the old single-import slot readable for existing players.
 const importPrefix = 'sonicmambo:import:v1:';
 export function loadImports(): SongBook[] {

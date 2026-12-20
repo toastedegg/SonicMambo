@@ -4,7 +4,8 @@
 
 The built-in course is stored as two text files. Edit [song.json](src/data/song.json) to change the title, artist, island order, instructions, scale and phrase groupings. Edit [lead.musicxml](src/data/lead.musicxml) for note pitches, fingering, timing and harmony. Both files are read at build time.
 
-- An island's `parts` array contains zero-based positions in the MusicXML part list. For example, `[0, 2]` teaches the first and third parts at the player's pace. For multiple parts, a final untimed Together step joins the phrases. [songPath.ts](src/data/songPath.ts) then builds a Groove and a box-free Performance over the complete island.
+- Version 1 keeps the `islands` field for compatibility. Each entry describes one phrase. [lessonIslands.ts](src/data/lessonIslands.ts) groups its exercises into three map islands. The catalog counts completed islands and saved progress still uses the original exercise IDs.
+- A phrase's `parts` array contains zero-based positions in the MusicXML part list. For example, `[0, 2]` teaches the first and third parts at the player's pace. For multiple parts, a final untimed Together step joins the phrases. [songPath.ts](src/data/songPath.ts) then builds Groove and a box-free Performance over the complete phrase.
 - Set `category` to a style such as `Blues` and `kind` to `song`, `scale` or `technique`. The catalog groups any number of courses by category. Existing files without these optional fields appear under **My courses** as song courses. To add a bundled option, pair the metadata with its MusicXML in [catalog.ts](src/data/catalog.ts).
 - Give the song and each island a stable, lowercase ID with hyphens between words. A saved step uses the song ID, island ID, lesson type and position within the island. Renaming or moving an island preserves its progress. Changing the order of parts changes what each saved position means. Give a new exercise its own ID.
 - Use the island's `scale` for the phrase's tonal context. The lead here is labeled E Dorian. A chromatic line can be labeled by its endpoints. This field is editorial, independent of the pitch detector.
@@ -19,7 +20,7 @@ Use **Course → Export course** for a single JSON file including the XML string
 
 ## Change a course icon
 
-Replace a file in [public/islands](public/islands) and preserve its view box, transparent background and filename. Its gradients and colors are inside the SVG. [art/islands.json](art/islands.json) maps island IDs to local URLs. To add an icon, add a file and mapping. Unmapped islands get the music-note illustration. The map reads only local artwork paths from this manifest. The path, focus, progress and responsive layout live in [Islands.tsx](src/components/Islands.tsx) and [islands.css](src/components/islands.css).
+Replace a file in [public/islands](public/islands) and preserve its view box, transparent background and filename. Its gradients and colors are inside the SVG. [art/islands.json](art/islands.json) maps phrase IDs to the illustrations beside phrase headings. [art/lessons.json](art/lessons.json) maps Notes, Groove and Performance to their own SVGs. Changing the artwork leaves progress intact. The path, focus, progress and responsive layout live in [Islands.tsx](src/components/Islands.tsx) and [islands.css](src/components/islands.css).
 
 ## Change playback or grading
 

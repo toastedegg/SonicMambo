@@ -19,7 +19,7 @@ import {
   buildPath,
   loadImports,
   storeBook,
-  progress,
+  restoredLesson,
   labels as lessonNames,
   type Step,
 } from '../data/songPath';
@@ -30,6 +30,9 @@ import './spectra.css';
 
 const params = new URLSearchParams(location.search);
 const route = params.get('view');
+function urlIsLesson(search = new URLSearchParams(location.search)) {
+  return search.get('view') === 'stage' && search.has('book');
+}
 const firstSong =
   titles.find((c) => params.get('course') === c.id || params.get('course') === String(c.order)) ?? titles[0];
 const whole = (course: GuitarCourse): Region => ({ first: 1, last: course.totalBars, mode: 'learn' });
@@ -179,14 +182,14 @@ export function Spectra() {
   const [imports, setImports] = useState(loadImports);
   const [category, setCategory] = useState(params.get('category') ?? 'Blues');
   const [book, setBook] = useState(() => resolveBook(params, imports));
-  function navigate(to: typeof page, target?: SongBook, group?: string, stage?: 'guided' | 'practice') {
+  function navigate(to: typeof page, target?: SongBook, group?: string, stage?: Step | 'practice') {
     if (page === to && !target) return;
     if (target) {
       setBook(target);
       setStep(null);
     }
     const url = new URL(location.href);
-    for (const key of ['view', 'course', 'recording', 'category']) url.searchParams.delete(key);
+    for (const key of ['view', 'course', 'recording', 'category', 'island']) url.searchParams.delete(key);
     if (to !== 'home') url.searchParams.set('view', stage === 'practice' ? 'practice' : to);
     if (to === 'category' && group) {
       setCategory(group);
@@ -195,17 +198,23 @@ export function Spectra() {
     if (to === 'roadmap' || (to === 'stage' && stage)) {
       url.searchParams.set('book', (target ?? book).id);
     } else url.searchParams.delete('book');
-    if (url.href !== location.href) history.pushState({ page: to }, '', url);
+    if (stage && stage !== 'practice') {
+      url.searchParams.set('island', book.islands[stage.index].id + '.' + stage.lesson);
+    }
+    if (url.href !== location.href) {
+      if (to === 'roadmap' && urlIsLesson()) history.replaceState({ page: to }, '', url);
+      else history.pushState({ page: to, fromMap: page === 'roadmap' }, '', url);
+    }
     setPage(to);
     window.scrollTo(0, 0);
   }
   const islands = useMemo(() => buildPath(book), [book]);
   const [step, setStep] = useState<Step | null>(null);
   const [practice, setPractice] = useState<Step | null>(null);
-  const [pendingLesson, setPendingLesson] = useState<Step | null>(null);
-  const [pendingCourse, setPendingCourse] = useState<SongBook | null>(null);
+  const [pendingLesson, setPendingLesson] = useState<Step | null>(() =>
+    urlIsLesson(params) ? (restoredLesson(islands, params.get('island')) ?? null) : null,
+  );
   const [checkedInput, setCheckedInput] = useState(false);
-  const needsCheck = page === 'roadmap' && (!checkedInput || !audio.isListening);
   function importBook(next: SongBook) {
     storeBook(next, book);
     const refreshed = loadImports();
@@ -226,11 +235,13 @@ export function Spectra() {
   const [mix, setMix] = useState(initialMix(firstSong.defaultGroove));
   const [bpm, setBpm] = useState(firstSong.tempoBpm);
   const [panel, setPanel] = useState<Panel | null>(
-    route === 'setup' || route === 'history'
-      ? route
-      : route === 'library' || route === 'practice'
-        ? 'songs'
-        : null,
+    pendingLesson
+      ? 'input'
+      : route === 'setup' || route === 'history'
+        ? route
+        : route === 'library' || route === 'practice'
+          ? 'songs'
+          : null,
   );
   const [score, setScore] = useState(route === 'staff' || route === 'detail');
   const [find, setFind] = useState(true);
@@ -259,7 +270,6 @@ export function Spectra() {
       setScore(false);
       setClip(null);
       setPendingLesson(null);
-      setPendingCourse(null);
       const query = new URLSearchParams(location.search);
       setStep(null);
       setPractice(null);
@@ -267,7 +277,15 @@ export function Spectra() {
       setCategory(query.get('category') ?? 'Blues');
       if (name === 'practice') setPanel('songs');
       if (name === 'roadmap' || name === 'practice') {
-        setBook(resolveBook(query, imports));
+        const target = resolveBook(query, imports);
+        setBook(target);
+        if (urlIsLesson(query)) {
+          const requested = restoredLesson(buildPath(target), query.get('island'));
+          if (requested) {
+            setPendingLesson(requested);
+            setPanel('input');
+          }
+        }
       }
       setPage(
         name === 'roadmap' || name === 'catalog' || name === 'category'
@@ -331,18 +349,20 @@ export function Spectra() {
       setPanel('input');
     }
   }, [step, page, audio.isListening]);
-  // History and deep links must pass the same input check as catalog clicks.
-  useEffect(() => {
-    if (needsCheck) {
-      setPendingCourse(book);
-      setPanel('input');
-    }
-  }, [needsCheck, book]);
   function open(p: Panel | null) {
     if (p && p !== 'mix' && running) pause();
-    if (p !== 'input') {
+    if (pendingLesson && panel === 'setup' && !p) {
+      setPanel('input');
+      return;
+    }
+    if (p !== 'input' && p !== 'setup') {
       setPendingLesson(null);
-      setPendingCourse(null);
+      if (pendingLesson && page === 'roadmap' && urlIsLesson()) {
+        const url = new URL(location.href);
+        url.searchParams.set('view', 'roadmap');
+        url.searchParams.delete('island');
+        history.replaceState({ page: 'roadmap' }, '', url);
+      }
     }
     setPanel(p);
   }
@@ -399,9 +419,7 @@ export function Spectra() {
     void start(range, 0, false, false, item.course, null);
   }
   function chooseCourse(target: SongBook) {
-    if (checkedInput && audio.isListening) return navigate('roadmap', target);
-    setPendingCourse(target);
-    open('input');
+    navigate('roadmap', target);
   }
   function requestLesson(item: Step): void {
     if (checkedInput && audio.isListening) return playStep(item);
@@ -441,7 +459,7 @@ export function Spectra() {
       'stage',
       undefined,
       undefined,
-      selected ? 'guided' : selection.mode === 'practice' ? 'practice' : undefined,
+      selected ?? (selection.mode === 'practice' ? 'practice' : undefined),
     );
     playingBack.current = selection.mode === 'demo';
     warn('');
@@ -593,11 +611,10 @@ export function Spectra() {
   const ending = ['matched', 'done', 'paused'].includes(view.phase);
   const completed = view.phase === 'matched';
   const island = step ? islands[step.index] : null;
-  const saved = completed ? progress(islands) : null;
-  const following =
-    saved && step && island
-      ? island.stages.slice(island.stages.indexOf(step) + 1).find((candidate) => !saved.done(candidate))
-      : null;
+  // A guided island can contain several exercises, but never crosses into the next island.
+  const exercises = island?.stages.filter((item) => item.lesson === step?.lesson) ?? [];
+  const stepNumber = step ? exercises.findIndex((item) => item.id === step.id) + 1 : 0;
+  const following = completed && stepNumber ? exercises[stepNumber] : undefined;
   function confirmNext() {
     if (!step) void start(region, view.round, false);
     else if (following) requestLesson(following);
@@ -606,12 +623,12 @@ export function Spectra() {
   function recheck() {
     setCheckedInput(false);
     if (step && !home) setPendingLesson(step);
-    else if (page === 'roadmap') setPendingCourse(book);
     open('input');
   }
   function backToMap() {
     cancel();
-    navigate(step ? 'roadmap' : 'home');
+    if (step && history.state?.fromMap) history.back();
+    else navigate(step ? 'roadmap' : 'home');
     setStep(null);
     setPractice(null);
     setScore(false);
@@ -626,16 +643,15 @@ export function Spectra() {
     : step
       ? `Count four, then start on beat one. Reach ${PASS_PERCENT}% to pass.`
       : '';
-  const stepNumber = step && island ? island.stages.indexOf(step) + 1 : 0;
   const songTitle = clip ? 'Omnipotent Youth Society · 狗尿馆' : course.title;
   return (
     <main className="spectra">
       {home ? (
         <PathHome
-          page={needsCheck ? 'category' : page}
+          page={page}
           navigate={navigate}
           imports={imports}
-          category={needsCheck ? (book.category ?? 'My courses') : category}
+          category={category}
           imported={imports.includes(book)}
           open={open}
           chooseCourse={chooseCourse}
@@ -660,14 +676,14 @@ export function Spectra() {
               <div className="lesson-progress">
                 <progress
                   aria-label="Lesson progress"
-                  max={island.stages.length}
+                  max={exercises.length}
                   value={
                     stepNumber -
                     (completed ? 0 : ['answer', 'recall', 'find', 'review'].includes(view.phase) ? 0.5 : 1)
                   }
                 />
                 <span>
-                  {stepNumber} / {island.stages.length}
+                  {stepNumber} / {exercises.length}
                 </span>
               </div>
             ) : (
@@ -879,15 +895,14 @@ export function Spectra() {
           panel={panel}
           lockedCourse={!!focused && !home}
           soundCheck={
-            pendingLesson || pendingCourse
+            pendingLesson
               ? {
-                  label: pendingLesson ? 'Start lesson' : 'Open course',
+                  context: islands[pendingLesson.index].name + ' · ' + lessonNames[pendingLesson.lesson],
+                  label: 'Start ' + lessonNames[pendingLesson.lesson],
                   start: () => {
                     if (!audio.isListening) return;
                     setCheckedInput(true);
-                    open(null);
-                    if (pendingLesson) playStep(pendingLesson);
-                    else if (pendingCourse) navigate('roadmap', pendingCourse);
+                    playStep(pendingLesson);
                   },
                 }
               : undefined

@@ -33,7 +33,7 @@ function CourseCard({
       <span>{kind === 'Song course' ? book.artist : book.islands[0].scale}</span>
       <progress max={total} value={count} aria-label="Course progress" />
       <span>
-        {count} / {total} steps <b aria-hidden>→</b>
+        {count} / {total} islands <b aria-hidden>→</b>
       </span>
     </button>
   );

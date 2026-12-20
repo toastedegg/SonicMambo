@@ -7,6 +7,7 @@ import { useAudioEngineControl } from '../context/AudioEngineContext';
 import './soundCheck.css';
 
 export type CheckActions = {
+  context: string;
   start: () => void;
   label: string;
 };

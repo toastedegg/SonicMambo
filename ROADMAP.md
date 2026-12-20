@@ -1,8 +1,8 @@
 # Sonic Mambo roadmap
 
-The current course contains six islands, seven single-note studies and twenty steps. The original recording is optional and stays local. Each study is a playable reduction by ear. Fingerings, bends and the underlying harmony are suggestions.
+The current song has six phrases and eighteen playable islands. Each phrase unlocks Notes, Groove and Performance in order. The twenty exercises include the High Run, Lower Answer and Together sequence within the first Notes island. The original recording is optional and stays local. Each study is a playable reduction by ear. Fingerings, bends and the underlying harmony are suggestions.
 
-| Island | Reference in the supplied mix | Focus |
+| Phrase | Reference in the supplied mix | Focus |
 | --- | --- | --- |
 | Lead exchange | 44.17–49.75 s | Bend from F♯ to G, descend to A, then answer lower on the neck |
 | Opening figure | 6.22–10.63 s | Repeated two-string figure |
