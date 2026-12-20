@@ -3,6 +3,7 @@ import { useAudioEngineControl } from '../context/AudioEngineContext';
 import { initialMix, type BandMix } from '../audio/arrangement';
 import { GuitarConfirm, InputPulse, SignalReminder } from './InputPulse';
 import { EarSession, PASS_PERCENT, type View } from '../audio/earSession';
+import { readInputMethod, type InputMethod } from '../audio/inputPreference';
 import { SampleBand } from '../audio/sampleBand';
 import { clips, RecordingDeck, recordingAvailable, type ClipChoice } from '../audio/recordingDeck';
 import type { GuitarCourse } from '../data/guitarCourses';
@@ -215,6 +216,7 @@ export function Spectra() {
     urlIsLesson(params) ? (restoredLesson(islands, params.get('island')) ?? null) : null,
   );
   const [checkedInput, setCheckedInput] = useState(false);
+  const [preferredInput, preferInput] = useState<InputMethod | null>(null);
   function importBook(next: SongBook) {
     storeBook(next, book);
     const refreshed = loadImports();
@@ -270,6 +272,7 @@ export function Spectra() {
       setScore(false);
       setClip(null);
       setPendingLesson(null);
+      preferInput(null);
       const query = new URLSearchParams(location.search);
       setStep(null);
       setPractice(null);
@@ -355,6 +358,7 @@ export function Spectra() {
       setPanel('input');
       return;
     }
+    if (p === 'setup') preferInput(null);
     if (p !== 'input' && p !== 'setup') {
       setPendingLesson(null);
       if (pendingLesson && page === 'roadmap' && urlIsLesson()) {
@@ -421,6 +425,13 @@ export function Spectra() {
   function chooseCourse(target: SongBook) {
     navigate('roadmap', target);
   }
+  function enterIsland(item: Step) {
+    // Only a deliberate map action can reconnect a saved input without a prompt.
+    setCheckedInput(false);
+    preferInput(readInputMethod());
+    setPendingLesson(item);
+    open('input');
+  }
   function requestLesson(item: Step): void {
     if (checkedInput && audio.isListening) return playStep(item);
     setPendingLesson(item);
@@ -430,6 +441,7 @@ export function Spectra() {
   function playStep(item: Step): void {
     if (!audio.isListening) return requestLesson(item);
     setPendingLesson(null);
+    preferInput(null);
     choose(item.course);
     const lessonMix = initialMix(item.course.defaultGroove);
     settings.current = { mix: lessonMix, bpm: item.course.tempoBpm };
@@ -658,7 +670,7 @@ export function Spectra() {
           key={book.id}
           book={book}
           islands={islands}
-          start={requestLesson}
+          start={enterIsland}
           importBook={importBook}
         />
       ) : (
@@ -897,6 +909,7 @@ export function Spectra() {
           soundCheck={
             pendingLesson
               ? {
+                  preferred: preferredInput,
                   context: islands[pendingLesson.index].name + ' · ' + lessonNames[pendingLesson.lesson],
                   label: 'Start ' + lessonNames[pendingLesson.lesson],
                   start: () => {

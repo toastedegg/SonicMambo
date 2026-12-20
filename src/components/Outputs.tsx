@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { asioBridgeClient, type WindowsOutputs } from '../audio/asioBridgeClient';
 import { changeOutput, currentOutput } from '../audio/output';
-export function WebOutput() {
+type OutputOptions = {
+  onRouting?: (busy: boolean) => void;
+  disabled?: boolean;
+};
+
+export function WebOutput({ onRouting, disabled }: OutputOptions = {}) {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selection, select] = useState(currentOutput);
   const [error, setError] = useState('');
@@ -26,10 +31,15 @@ export function WebOutput() {
               d.deviceId !== 'communications',
           );
           setDevices(speakers);
-          if (currentOutput() && !speakers.some((d) => d.deviceId === currentOutput()))
+          if (currentOutput() && !speakers.some((d) => d.deviceId === currentOutput())) {
+            onRouting?.(true);
             void changeOutput('')
               .then(() => select(''))
-              .catch(() => setError('Choose a connected output.'));
+              .catch(() => setError('Choose a connected output.'))
+              .finally(() => {
+                if (alive) onRouting?.(false);
+              });
+          }
         })
         .catch(() => setError('Device list unavailable.'));
     void refresh();
@@ -38,17 +48,18 @@ export function WebOutput() {
       alive = false;
       navigator.mediaDevices.removeEventListener('devicechange', refresh);
     };
-  }, [supported]);
+  }, [supported, onRouting]);
   if (!supported) return <small>Playback follows your system output.</small>;
   return (
     <div className="device-route">
       <label>
         Playback output
         <select
-          disabled={busy}
+          disabled={busy || disabled}
           value={selection}
           onChange={async (e) => {
             const id = e.target.value;
+            onRouting?.(true);
             wait(true);
             setError('');
             try {
@@ -58,6 +69,7 @@ export function WebOutput() {
               setError('Output unavailable. Try another device.');
             } finally {
               wait(false);
+              onRouting?.(false);
             }
           }}
         >
@@ -72,14 +84,21 @@ export function WebOutput() {
       {error ? (
         <small role="alert">{error}</small>
       ) : (
-        !devices.length && <small>Connect guitar input to reveal available speakers.</small>
+        !devices.length && (
+          <small>
+            {onRouting
+              ? 'Your browser is using the system output.'
+              : 'Connect guitar input to reveal available speakers.'}
+          </small>
+        )
       )}
     </div>
   );
 }
-export function WindowsOutput() {
+export function WindowsOutput({ onRouting }: OutputOptions = {}) {
   const [response, update] = useState<WindowsOutputs>();
   const [busy, wait] = useState(true);
+  useEffect(() => onRouting?.(busy), [busy, onRouting]);
   const [error, setError] = useState('');
   useEffect(() => {
     const off = asioBridgeClient.subscribeOutputs((s) => {
@@ -101,7 +120,7 @@ export function WindowsOutput() {
   return (
     <div className="device-route">
       <label>
-        Second amp output
+        {onRouting ? 'Guitar output' : 'Second amp output'}
         <select
           disabled={!response || busy}
           value={response?.active ?? 'off'}
@@ -119,7 +138,12 @@ export function WindowsOutput() {
           ))}
         </select>
       </label>
-      <small role="status">{error || 'Keeps the interface live. The second speaker may lag slightly.'}</small>
+      <small role="status">
+        {error ||
+          (onRouting
+            ? 'Your interface stays on. A second output can add delay.'
+            : 'Keeps the interface live. The second speaker may lag slightly.')}
+      </small>
     </div>
   );
 }

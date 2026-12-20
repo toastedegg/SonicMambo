@@ -6,7 +6,9 @@ An ear-training app for guitar with live pitch feedback, recorded instruments an
 
 From Home, choose **Explore courses → Blues**, then pick a song, scale or technique course. The [song course](src/data/song.json) for 《狗尿馆》 has six phrases and 18 islands. Each phrase has its own Notes, Groove and Performance islands. Imports appear under their own categories. Use `/?view=roadmap` for the map, `/?view=stage` for independent practice and `/?legacy=1` for the earlier interface.
 
-Browse the map with input off. Tap the highlighted island to open sound check. Choose **Open Mic** or **Audio Interface**, enable guitar input, test the headphones and play one clear note. Confirm that you can hear both. The check lasts until the input changes or the page reloads. A minute without signal offers a recheck without discarding progress. The app does not store sound-check audio.
+Browse the map with input off. Tap an island to start sound check. Choose **Open Mic** or **Audio Interface** and press **Continue** to connect. Open Mic listens for one clear note. Audio Interface first plays three test notes through your chosen lesson output, then checks that you can hear your guitar.
+
+In **Home → Guitar setup**, check **Use Open Mic for lessons without asking** or its Audio Interface equivalent to remember your choice on this device. Each island still requires a fresh guitar signal. The exercises within an island share that check. A minute without signal offers a recheck without discarding progress. The app does not store sound-check audio.
 
 An unlocked island offers **Start**, **Resume** at the next unfinished step, or **Practice** to replay that island. Each completed island returns you to the map and unlocks the next one. Clearing site data removes imported courses and saved progress. To confirm a successful sound check or advance after a matched phrase, use the button or play E2, G2 and B2 separately in order within three seconds.
 

@@ -46,3 +46,23 @@
   display: flex;
   align-items: center;
 }
+
+.remember-input {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.remember-input input {
+  width: 18px;
+  height: 18px;
+  accent-color: #a2eaf0;
+  margin-top: 2px;
+}
+.remember-input small {
+  display: block;
+  font-weight: 400;
+  color: #b9b8d1;
+}

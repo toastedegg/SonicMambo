@@ -73,20 +73,21 @@ function Sheet({
       aria-label={title}
       className={'sp-dialog' + (check ? ' entry-check' : wide ? ' expanded' : roadmap ? ' roadmap' : '')}
       ref={dialog}
+      closedby={check ? 'none' : undefined}
+      onKeyDownCapture={(e) => {
+        if (check && e.key === 'Escape') e.preventDefault();
+      }}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (!check) close();
       }}
       onClick={(e) => {
-        if (e.target === dialog.current) close();
+        if (!check && e.target === dialog.current) close();
       }}
     >
       <div className="sp-content">
         <div className="sp-cap">
-          <div>
-            {check && <div className="home-kicker">{check}</div>}
-            <h2>{title}</h2>
-          </div>
+          {check ? <div className="home-kicker">{check}</div> : <h2>{title}</h2>}
           <button type="button" onClick={close} aria-label="Close">
             ×
           </button>
@@ -472,12 +473,12 @@ const headings: Record<Panel, string> = {
   history: 'History',
 };
 
-function AmpMonitor({ compact = false }: { compact?: boolean }) {
+function AmpMonitor() {
   const { ampSettings, updateAmpSettings, isListening, asioStatus, inputRoute } = useAudioEngineControl();
   if (!isListening) return <WebOutput />;
   return (
     <div className="amp-monitor">
-      <details className="output-choices" open={!compact}>
+      <details className="output-choices" open>
         <summary>Speaker and headphone outputs</summary>
         <WebOutput />
         {inputRoute === 'interface' && asioStatus.asioConnected && <WindowsOutput />}
@@ -514,7 +515,6 @@ export function SpectraPanels(props: Props) {
   const { panel, open, mix, update } = props;
   const audio = useAudioEngineControl();
   const [waiting, setWaiting] = useState(false);
-  const [outputVersion, changeOutput] = useState(0);
   const wide = panel === 'setup' || panel === 'history';
   return (
     <Sheet
@@ -585,15 +585,13 @@ export function SpectraPanels(props: Props) {
           <button onClick={() => open('setup')}>Devices, amp & tuner</button>
         </div>
       )}
-      {panel === 'input' && (
-        <div
-          className="sp-options check-options"
-          onChangeCapture={(e) => {
-            if (e.target instanceof HTMLSelectElement) changeOutput((v) => v + 1);
-          }}
-        >
+      {panel === 'input' && props.soundCheck && (
+        <SoundCheck actions={props.soundCheck} setup={() => open('setup')} />
+      )}
+      {panel === 'input' && !props.soundCheck && (
+        <div className="sp-options check-options">
           <InputRoute busy={waiting} />
-          <AmpMonitor compact={!!props.soundCheck} />
+          <AmpMonitor />
           {(audio.inputRoute === 'mic' || audio.asioStatus.asioConnected) && (
             <button
               className={audio.isListening ? '' : 'sp-primary'}
@@ -616,18 +614,10 @@ export function SpectraPanels(props: Props) {
             </button>
           )}
           {audio.error && <p role="alert">{audio.error}</p>}
-          {props.soundCheck ? (
-            <SoundCheck key={outputVersion} actions={props.soundCheck} />
-          ) : (
-            <>
-              <p>
-                In Notes, play at your pace after two clicks. In Groove, count four and come in on the kick.
-              </p>
-              <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
-                {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
-              </button>
-            </>
-          )}
+          <p>In Notes, play at your pace after two clicks. In Groove, count four and come in on the kick.</p>
+          <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
+            {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
+          </button>
           <button onClick={() => open('setup')}>Devices, amp & tuner</button>
         </div>
       )}

@@ -6,6 +6,7 @@ import {
   type AsioBridgeStatus,
 } from '../audio/asioBridgeClient';
 import { soundGenerator } from '../audio/backingTrackEngine';
+import { readInputMethod, type InputMethod as InputRoute } from '../audio/inputPreference';
 import {
   GuitarAmpRig,
   readSavedAmpSettings,
@@ -53,7 +54,6 @@ export interface UseAudioEngineOptions {
   config?: Partial<AudioEngineConfig>;
 }
 
-type InputRoute = 'mic' | 'interface';
 
 export type FrameListener = (frame: PitchFrame, tuningOffsetCents: number) => void;
 export type NoteEventListener = (event: NoteEvent) => void;
@@ -207,7 +207,9 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     readSavedAmpSettings(),
   );
   // Follow interface availability until the player selects a route or starts a capture.
-  const [preferredRoute, setRoute] = useState<InputRoute | null>(null);
+  const [preferredRoute, setRoute] = useState<InputRoute | null>(() =>
+    new URLSearchParams(location.search).has('legacy') ? null : readInputMethod(),
+  );
   const routeRef = useRef(preferredRoute);
   const interfaceInitialized = useRef(false);
   const [asioStatus, setAsioStatus] = useState<AsioBridgeStatus>(() =>
@@ -557,6 +559,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
       ampSettingsRef.current = { ...ampSettingsRef.current, enabled: false };
       setAmpSettingsState(ampSettingsRef.current);
     }
+    if (route !== routeRef.current) interfaceInitialized.current = false;
     routeRef.current = route;
     setRoute(route);
   }, [stop]);

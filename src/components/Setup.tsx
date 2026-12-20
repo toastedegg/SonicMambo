@@ -145,7 +145,7 @@ export function Setup({ onReachedScrollEnd }: SetupProps) {
         </p>
       </header>
 
-      <InputRoute />
+      <InputRoute settings />
       <section
         className={`rounded-2xl border p-5 mb-8 space-y-4 ${
           asioStatus.asioConnected

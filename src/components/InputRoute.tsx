@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
+import { readInputMethod, saveInputMethod, type InputMethod } from '../audio/inputPreference';
 import { useAudioEngineControl } from '../context/AudioEngineContext';
 import './inputRoute.css';
 
 const archive = '/downloads/SonicMambo-Windows-x64.zip';
 
-function WindowsDownload() {
+export function WindowsDownload() {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -29,7 +30,14 @@ function WindowsDownload() {
   );
 }
 
-export function InputRoute({ busy = false }: { busy?: boolean }) {
+export function InputRoute({ busy = false, settings = false }: { busy?: boolean; settings?: boolean }) {
+  const [preferred, setPreferred] = useState(readInputMethod);
+  const [saveError, setSaveError] = useState(false);
+  function remember(method: InputMethod | null) {
+    const saved = saveInputMethod(method);
+    if (saved) setPreferred(method);
+    setSaveError(!saved);
+  }
   const {
     asioStatus: status,
     inputRoute,
@@ -60,6 +68,7 @@ export function InputRoute({ busy = false }: { busy?: boolean }) {
             key={route}
             aria-pressed={inputRoute === route}
             onClick={() => {
+              if (settings && preferred) remember(route);
               if (inputRoute !== route) {
                 chooseRoute(route);
                 say('');
@@ -70,6 +79,24 @@ export function InputRoute({ busy = false }: { busy?: boolean }) {
           </button>
         ))}
       </div>
+      {settings && (
+        <label className="remember-input">
+          <input
+            type="checkbox"
+            checked={preferred !== null}
+            onChange={(event) => remember(event.target.checked ? inputRoute : null)}
+          />
+          <span>
+            Use {(preferred ?? inputRoute) === 'mic' ? 'Open Mic' : 'Audio Interface'} for lessons without
+            asking
+            <small>
+              {saveError
+                ? 'Couldn’t save this choice on this device.'
+                : 'You’ll still play one note before each island.'}
+            </small>
+          </span>
+        </label>
+      )}
       {mic ? (
         <p>
           {isListening
@@ -78,7 +105,8 @@ export function InputRoute({ busy = false }: { busy?: boolean }) {
         </p>
       ) : status.asioConnected ? (
         <p>
-          {status.driverName} · {isListening ? 'Input on' : 'Enable input to hear your guitar. Use headphones.'}
+          {status.driverName} ·{' '}
+          {isListening ? 'Input on' : 'Enable input to hear your guitar. Use headphones.'}
           <br />
           The amp starts on the interface and Windows output. Change it below.
         </p>
