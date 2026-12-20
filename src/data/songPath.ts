@@ -48,10 +48,14 @@ export function buildPath(book: SongBook) {
             : island.id === 'exchange'
               ? 5
               : undefined;
+      // Only the bundled score can opt into prepared backing. A user can
+      // import a different score with identical names or island IDs.
+      const separate = lesson === 'notes' && parts.length > 1 && typeof position === 'number';
+      const backingId = separate ? island.id + '-' + island.parts[position] : island.id;
       return {
         reference,
         id: ['island', book.id, island.id, lesson, position].join(':'),
-        course,
+        course: book === standardBook ? { ...course, backingId } : course,
         lesson,
         index,
         name,

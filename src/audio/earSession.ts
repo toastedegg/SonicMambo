@@ -56,8 +56,13 @@ export interface SessionOptions {
   input: boolean;
   latency: number;
   settings: () => { mix: BandMix; bpm: number };
+  backing?: { play: (when: number, mix: BandMix) => void; update: (mix: BandMix) => void };
   show: (view: View) => void;
   result: (p: Phrase, r: Review, bpm: number, complete: boolean, clearedStage?: number) => void;
+}
+
+function sameMix(a: BandMix, b: BandMix) {
+  return a.drums === b.drums && a.bass === b.bass && a.rhythm === b.rhythm;
 }
 
 function cue(at: number, key: number, length = 0.56, level = 0.7): Hit {
@@ -93,6 +98,7 @@ export class EarSession {
     return this.opts.lesson === 'groove' || this.opts.lesson === 'finale';
   }
   private lastView?: View;
+  private lastMix?: BandMix;
   private lastPreview = -Infinity;
   private preview?: Review;
   private lastFrame = -Infinity;
@@ -172,6 +178,22 @@ export class EarSession {
       this.pending.push(...handoff(this.question - 1, count));
     }
     const drums = drumPhrase(p.notes, p.offset, p.beats, course.drums);
+    const wholePass =
+      !!this.opts.backing &&
+      (mode === 'repeat' || mode === 'demo' || mode === 'practice') &&
+      bpm === course.tempoBpm &&
+      course.defaultGroove === 'hard-rock' &&
+      mix.groove === 'hard-rock' &&
+      course.beatsPerBar === 4 &&
+      p.first === 1 &&
+      p.last === course.totalBars &&
+      p.offset === 0 &&
+      p.beats === course.totalBars * 4;
+    const backingCall = wholePass && !count && !this.timed;
+    const backingAnswer = wholePass && !this.hunting && mode !== 'demo';
+    if (this.opts.backing) this.lastMix = { ...mix };
+    if (backingCall) this.opts.backing!.play(time, mix);
+    if (backingAnswer) this.opts.backing!.play(time + this.question * this.sec, mix);
     const total = this.hunting ? p.beats : this.beats;
     for (let i = 0; i < total; i++) {
       const local = i < this.question ? i : (i - this.question) % p.beats;
@@ -181,13 +203,15 @@ export class EarSession {
       if (count && i < this.question) {
         if (!this.timed && i < 3)
           this.pending.push({ channel: 'cue', instrument: 'kit', key: 42, level: 0.8, at: i, length: 0.25 });
-      } else
-        this.pending.push(
-          ...grooveBeat(style, chord, local, i >= this.question, drums).map((h) => ({
-            ...h,
-            at: h.at + i - local,
-          })),
-        );
+        continue;
+      }
+      if ((backingCall && i < p.beats) || (backingAnswer && i >= this.question && !rest)) continue;
+      this.pending.push(
+        ...grooveBeat(style, chord, local, i >= this.question, drums).map((h) => ({
+          ...h,
+          at: h.at + i - local,
+        })),
+      );
     }
     this.pending.sort((a, b) => a.at - b.at);
   }
@@ -455,6 +479,10 @@ export class EarSession {
       this.stop();
       this.display('done', 0, demo ? '' : input ? 'Played from memory.' : 'End of practice · input off');
       return;
+    }
+    if (this.opts.backing && (!this.lastMix || !sameMix(this.lastMix, mix))) {
+      this.lastMix = { ...mix };
+      this.opts.backing.update(mix);
     }
     if (!this.hunting && !demo && !this.finish && !this.grooveComplete && !exhausted && horizon >= end) {
       const next = this.phrases[this.nextRound];

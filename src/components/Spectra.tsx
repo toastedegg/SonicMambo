@@ -261,6 +261,7 @@ export function Spectra() {
   const cancel = useCallback(() => {
     token.current++;
     deck.current?.stop();
+    band.current?.cancelLoad();
     session.current?.stop();
     session.current = null;
     statusText('');
@@ -479,9 +480,10 @@ export function Spectra() {
     const sound = (band.current ??= new SampleBand());
     show({ ...ready(selection.first), phase: 'loading', round });
     try {
-      await sound.prepare();
+      const backing = await sound.prepare(song);
       if (id !== token.current) return;
       const player = new EarSession(sound, {
+        backing,
         course: song,
         ...selection,
         round,
