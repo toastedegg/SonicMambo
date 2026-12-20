@@ -29,3 +29,20 @@ https://creativecommons.org/licenses/by-sa/3.0/
 kit37 and kit37b use Samples/snareStick_OH_F_{1,10}.flac for count-ins.
 Mixed to mono, shortened, faded and encoded at 128 kbps.
 These two recordings remain under CC BY-SA 3.0. See Salamander-LICENSE.txt.
+
+Take 7 course backing parts (take-7/*.flac)
+Musical arrangements from the built-in lesson score, rendered with tools/drums/pack.mjs.
+No part of the original song recording is included.
+Drums use the edited AVL Drumkits by Glen MacArthur above, with added dynamics
+and stereo room processing. The rendered drum files use CC BY-SA 3.0.
+https://creativecommons.org/licenses/by-sa/3.0/
+The snare and cymbal playing profile adapts the Groove MIDI Dataset by Google LLC.
+Drummer 7, session 2, 27_rock_75_beat_4-4.mid. Eight bars were re-centered and
+reduced to timing and velocity patterns. CC BY 4.0
+https://magenta.tensorflow.org/datasets/groove
+https://creativecommons.org/licenses/by/4.0/
+Rhythm guitar and bass use Karoryfer Black And Green Guitars and Black And Blue
+Basses. CC0 sample sources, arranged, amplified and mixed with stereo reflections.
+https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c
+https://github.com/sfzinstruments/karoryfer.black-and-blue-basses/tree/6e7d674cdb41be7a54dbccb15472401ad01099b9
+https://creativecommons.org/publicdomain/zero/1.0/

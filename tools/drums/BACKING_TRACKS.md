@@ -24,7 +24,9 @@ Use `--book path/to/course.json` to supply another exported course. `--backing` 
 
 `--midi-only` skips audio rendering. A MIDI file records notes and timing. The instrument playing those notes determines the final timbre. The preview uses Sonic Mambo's recordings, with a separate take for each side of the rhythm guitar and a short stagger for each string. The guitar MIDI describes one performance. To reproduce the stereo effect in a DAW, assign independent takes or a double-tracking patch to that part.
 
-This experiment stays in the authoring tool. The live learner still uses the existing player. The offline audition excludes the browser's bus compressor, input monitoring, scoring and count-in.
+The built-in song uses the Take 7 pack in Notes, Groove, Performance and whole-phrase practice. Each exercise loads only its own three parts. The mixer starts at the reference balance. In Notes, the band plays under the example and leaves the answer untimed. Timed exercises keep the four stick clicks before beat one. Whole-phrase practice has backing on both passes. The web player fades long cymbals after the musical boundary to keep the next entry clear.
+
+The offline audition excludes the browser's bus compressor, input monitoring, scoring and count-in. Other books, imports, changed tempos or grooves, and unavailable packs use the existing recorded sample player.
 
 ## Two-guitar audition
 
@@ -79,3 +81,15 @@ The timed hard-rock answer in [arrangement.ts](../../src/audio/arrangement.ts) p
 - Listen in stereo and mono, first with the lead muted, then under the melody. Check the kick against bass, space before the fill, repeated attacks, chord changes, the loop seam and the first beat after count-in.
 - Render separate drums, bass and rhythm stems from one time origin. Preserve a tail and store exact beat length separately. Trim any plugin delay and verify the decoded beat-one location after web encoding. Keep the learner's input and scoring clock independent.
 - For fixed-tempo authored courses, cache stems by score, arrangement and preset version. Fetch only the current island, preserve independent mixer controls and use the live sampler for newly imported material. Compare on headphones and a small speaker before switching live playback.
+
+## Build the lesson audio
+
+The Take 7 pack in `public/band/take-7` contains three lossless parts per full phrase, plus a set for each separate call and answer in Lead Exchange. The underlying sample libraries are only needed to regenerate these files. The app download contains no workstation plugins or raw instrument libraries.
+
+```sh
+node tools/drums/pack.mjs --guitars "path/to/BlackAndGreen" --bass "path/to/BlackAndBlue" --out reports/take-7-candidate
+```
+
+Run from the repository root and choose a new output folder. The command reads the built-in course and uses the same `--live-kit`, `--backing`, guitar and bass options as the audition. Intermediate MIDI and arrangement files stay in a fresh directory under `reports`. Each stereo file starts on the same beat and retains its own tail. The rhythm section shares linear room reflections, so summing the three files at unity reproduces the reference to within two 16-bit sample units. The packer checks this before release. The lesson clock determines the repeat point.
+
+When changing the score or drums, regenerate the whole pack, listen to the result, replace the files together and check the [credits](../../public/band/LICENSE.txt). Version the asset folder for a new release. The directory contains audio for the authored phrases only. A local song recording is never an input.
