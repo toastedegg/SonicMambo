@@ -43,7 +43,13 @@ export function analyze({ bpm, beats, hits }, wav) {
     warnings,
   };
   if (!wav) return report;
-  // render.mjs writes PCM16 stereo with a 44-byte header.
+  report.audio = measureAudio(wav);
+  if (report.audio.clippedSamples) warnings.push('Clipped audio. Inspect the gain staging.');
+  return report;
+}
+
+// render.mjs writes PCM16 stereo with a 44-byte header.
+export function measureAudio(wav) {
   const frames = (wav.length - 44) / 4;
   let peak = 0,
     power = 0,
@@ -55,7 +61,5 @@ export function analyze({ bpm, beats, hits }, wav) {
     power += sample * sample;
   }
   const rms = Math.sqrt(power / (frames * 2));
-  report.audio = { peakDbFS: dB(peak), rmsDbFS: dB(rms), crestDb: dB(peak / rms), clippedSamples: clipped };
-  if (clipped) warnings.push('Clipped audio. Inspect the gain staging.');
-  return report;
+  return { peakDbFS: dB(peak), rmsDbFS: dB(rms), crestDb: dB(peak / rms), clippedSamples: clipped };
 }

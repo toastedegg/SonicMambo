@@ -2,6 +2,8 @@
 
 From the repository root, use Node 24 and the project's npm dependencies. The agent translates a musical request into a short arrangement. Playback uses the same TypeScript beat planner in the app and in this tool. No original recording, cloud call, plugin or DAW is required.
 
+For an offline rock backing with picked bass and rhythm guitar, see [Building a backing band from a lesson](BACKING_TRACKS.md). The optional `--backing` flag adds a band preview and two more MIDI files to an island export.
+
 ## Make a take
 
 ```sh

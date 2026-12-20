@@ -7,8 +7,9 @@ import { linkPhrases } from '../../src/data/linkPhrases.ts';
 import { openGuitarScore } from '../../src/importers/guitarScore.ts';
 import { parseSongBook, validateDrums } from '../../src/importers/songBook.ts';
 import { midi } from './midi.mjs';
-import { analyze } from './analyze.mjs';
+import { analyze, measureAudio } from './analyze.mjs';
 import { render } from './render.mjs';
+import { rockBand } from './rockBand.mjs';
 
 const string = { type: 'string' };
 const flag = { type: 'boolean' };
@@ -19,6 +20,7 @@ const { values } = parseArgs({
     island: string,
     out: string,
     'midi-only': flag,
+    backing: flag,
     help: flag,
     feel: string,
     fill: string,
@@ -48,6 +50,10 @@ function fromCourse() {
     island.id,
     island.name,
   );
+  return { part, island };
+}
+
+function drumPlan({ part, island }) {
   return {
     bpm: part.tempoBpm,
     sections: [
@@ -63,7 +69,10 @@ function fromCourse() {
 
 function generate() {
   if (values.plan && (values.island || values.book)) throw Error('Choose a plan or an island.');
-  const plan = values.plan ? JSON.parse(read(values.plan)) : fromCourse();
+  if (values.plan && values.backing)
+    throw Error('Use --backing with --island so the arrangement has chords.');
+  const course = values.plan ? null : fromCourse();
+  const plan = course ? drumPlan(course) : JSON.parse(read(values.plan));
   for (const key of Object.keys(plan)) {
     if (!['bpm', 'sections'].includes(key)) throw Error('Unexpected plan property: ' + key);
   }
@@ -105,8 +114,19 @@ function generate() {
   const track = { bpm, beats, hits };
   const json = (obj) => JSON.stringify(obj, null, 2) + '\n';
   const files = { 'plan.json': json(arranged), 'hits.json': json(track), 'drums.mid': midi(track) };
-  if (!values['midi-only']) files['drums.wav'] = render(track);
+  const samples = new Map();
+  if (!values['midi-only']) files['drums.wav'] = render(track, samples);
+  if (values.backing) {
+    const chords = course.part.barChords;
+    const { bass, rhythm } = rockBand(track, chords);
+    const band = { bpm, beats, hits: [...hits, ...bass, ...rhythm].sort((a, b) => a.at - b.at) };
+    files['band.json'] = json({ ...band, chords });
+    files['bass.mid'] = midi({ bpm, beats, hits: bass }, 'bass');
+    files['rhythm.mid'] = midi({ bpm, beats, hits: rhythm }, 'rhythm');
+    if (!values['midi-only']) files['band.wav'] = render(band, samples);
+  }
   const analysis = analyze(track, files['drums.wav']);
+  if (files['band.wav']) analysis.bandAudio = measureAudio(files['band.wav']);
   files['analysis.json'] = json(analysis);
   if (Object.keys(files).some((name) => existsSync(join(out, name))))
     throw Error('Output already exists. Use a new --out folder for this take.');
@@ -127,6 +147,7 @@ function generate() {
 if (values.help) {
   console.log(
     'npm run drums -- (--island ID [--book FILE] | --plan FILE) [--out DIR] [--midi-only]\n' +
+      'Use --backing with a rock island to add bass and rhythm guitar from the score and kick pattern.\n' +
       'Overrides: --feel driving|straight|half-time|shuffle --energy 1..100 --fill none|snare|toms\n' +
       'Lanes: --kick GRID --snare GRID --hats GRID. Each uses 16 steps with X, x, g or .',
   );

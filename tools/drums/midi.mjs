@@ -5,7 +5,9 @@ function delta(value) {
   while ((value >>= 7)) bytes.unshift(128 | (value & 127));
   return bytes;
 }
-export function midi({ bpm, beats, hits }) {
+export function midi({ bpm, beats, hits }, part = 'drums') {
+  const channel = { drums: 9, bass: 0, rhythm: 1 }[part];
+  const kit = part === 'drums';
   const microseconds = Math.round(60000000 / bpm);
   const track = [
     0,
@@ -26,12 +28,14 @@ export function midi({ bpm, beats, hits }) {
   ];
   const messages = [];
   const end = Math.round(beats * ppq);
-  for (const { at, key, level } of hits) {
+  if (!kit) track.push(0, 0xc0 | channel, part === 'bass' ? 34 : 29);
+  for (const { at, key, level, length } of hits) {
     const tick = Math.round(at * ppq);
     // Both of our snare voices are acoustic. GM 40 would select an electronic one.
-    const note = key === 40 ? 38 : key;
-    messages.push([tick, 0x99, note, Math.max(1, Math.round(127 * level))]);
-    messages.push([Math.min(end, tick + 72), 0x89, note, 0]);
+    const note = kit && key === 40 ? 38 : key;
+    const duration = kit ? 72 : Math.max(1, Math.round(length * ppq));
+    messages.push([tick, 0x90 | channel, note, Math.max(1, Math.round(127 * level))]);
+    messages.push([Math.min(end, tick + duration), 0x80 | channel, note, 0]);
   }
   let previous = 0;
   messages.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
