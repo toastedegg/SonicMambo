@@ -1,0 +1,48 @@
+Sonic Mambo sample credits
+
+FreePats electric guitar and bass
+The guitar files (clean and drive) use two or three takes per note from directly sampled Fender FSBS
+bridge pickup recordings. Suffix b denotes the second take and c the third.
+The chop files are short attacks from the clean bridge pickup's fourth take
+(soft up through MIDI 64, normal above), trimmed and encoded at 160 kbps. Bass recordings are Andrea Biasior's
+finger-plucked Yamaha RBX, edited for FreePats. These files are trimmed, level-adjusted,
+faded and encoded as mono MP3. MIDI numbers follow the original SFZ maps.
+CC0 1.0 public domain dedication https://creativecommons.org/publicdomain/zero/1.0/
+https://github.com/freepats/electric-guitar-FSBS-clean/tree/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91
+https://github.com/freepats/electric-guitar-FSBS-dist1/tree/bbae17f0ad16f5edd7ec22178d181f3e3f6696fa
+https://github.com/freepats/electric-bass-YR/tree/8dcb7ea9116f417273ef8c030d15e7b3aa654301
+
+AVL Drumkits by Glen MacArthur, CC BY-SA 3.0 Unported
+https://www.bandshed.net/avldrumkits/
+https://github.com/studiorack/avl-drumkits/tree/b06cb2c27359cbc68a830a82bddced05bd73d1a0
+Source archive https://codeload.github.com/studiorack/avl-drumkits/zip/b06cb2c27359cbc68a830a82bddced05bd73d1a0
+https://creativecommons.org/licenses/by-sa/3.0/
+All kit*.mp3 except kit37 and kit37b are edits under CC BY-SA 3.0. See AVL-LICENSE.txt.
+See tools/drums/build_kit.py for source mapping, EQ, short room reflections on toms and snares, trims, fades and 160 kbps encoding.
+The five velocities use the suffixes t, s, m, no suffix, and b in increasing order.
+FreePats bass28p–39p, picked Yamaha notes E through D# from samples/pick.
+FreePats clean40s–64s, soft attacks from samples/bridge/*_soft_03.flac.
+
+Salamander Drumkit by Rytmenpinne (Alexander Holm)
+https://github.com/studiorack/salamander-drumkit/tree/8b6faa8847b4c02f4b5dd42c1836c28ffbe89d33/
+https://creativecommons.org/licenses/by-sa/3.0/
+kit37 and kit37b use Samples/snareStick_OH_F_{1,10}.flac for count-ins.
+Mixed to mono, shortened, faded and encoded at 128 kbps.
+These two recordings remain under CC BY-SA 3.0. See Salamander-LICENSE.txt.
+
+Take 7 course backing parts (take-7/*.flac)
+Musical arrangements from the built-in lesson score, rendered with tools/drums/pack.mjs.
+No part of the original song recording is included.
+Drums use the edited AVL Drumkits by Glen MacArthur above, with added dynamics
+and stereo room processing. The rendered drum files use CC BY-SA 3.0.
+https://creativecommons.org/licenses/by-sa/3.0/
+The snare and cymbal playing profile adapts the Groove MIDI Dataset by Google LLC.
+Drummer 7, session 2, 27_rock_75_beat_4-4.mid. Eight bars were re-centered and
+reduced to timing and velocity patterns. CC BY 4.0
+https://magenta.tensorflow.org/datasets/groove
+https://creativecommons.org/licenses/by/4.0/
+Rhythm guitar and bass use Karoryfer Black And Green Guitars and Black And Blue
+Basses. CC0 sample sources, arranged, amplified and mixed with stereo reflections.
+https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c
+https://github.com/sfzinstruments/karoryfer.black-and-blue-basses/tree/6e7d674cdb41be7a54dbccb15472401ad01099b9
+https://creativecommons.org/publicdomain/zero/1.0/

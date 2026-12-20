@@ -71,6 +71,7 @@ public sealed class MpmPitchEngine
     public void Reset()
     {
         Array.Clear(_ring);
+        Array.Clear(_frame);
         _ringWrite = 0;
         _filled = 0;
         _sinceHop = 0;
@@ -128,6 +129,37 @@ public sealed class MpmPitchEngine
         }
 
         return results;
+    }
+
+    public float CopyScope(Span<float> dest, double sampleRate)
+    {
+        if (dest.IsEmpty) return 0f;
+        if (sampleRate <= 0 || !double.IsFinite(sampleRate))
+        {
+            dest.Clear();
+            return 0f;
+        }
+
+        double wanted = sampleRate * 0.024;
+        int windowSamples = wanted >= FrameSize ? FrameSize : Math.Max(1, (int)Math.Round(wanted));
+        int offset = FrameSize - windowSamples;
+        int bins = dest.Length;
+
+        for (int i = 0; i < bins; i++)
+        {
+            int start = (int)((long)i * windowSamples / bins);
+            int end = (int)((long)(i + 1) * windowSamples / bins);
+            if (end <= start) end = start + 1;
+
+            float sum = 0f;
+            for (int j = start; j < end; j++)
+            {
+                sum += _frame[offset + j];
+            }
+            dest[i] = sum / (end - start);
+        }
+
+        return (float)(sampleRate * bins / windowSamples);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -243,6 +275,21 @@ public sealed class MpmPitchEngine
         // Harmonic octave guard (prevents subharmonic 1/2 drops and wound-string 2*f0 jumps)
         for (int i = 0; i < FrameSize; i++) _windowed[i] = frame[i] * _hann[i];
         float a1 = GoertzelMag(_windowed, candHz, sampleRate);
+        // If the third partial dominates, the first clear peak may span
+        // two or four of its periods. Verify the implied base independently.
+        if (candHz >= 350f)
+        {
+            for (int periods = 2; periods <= 4; periods += 2)
+            {
+                float partial = periods * candHz;
+                float fundamental = partial / 3f;
+                if (fundamental > MaxFreq || partial >= sampleRate * 0.46f) continue;
+                float overtone = GoertzelMag(_windowed, partial, sampleRate);
+                if (overtone <= 5f * a1) continue;
+                float strength = GoertzelMag(_windowed, fundamental, sampleRate);
+                if (strength > 3f * a1 && strength > 0.055f * overtone) return (fundamental, conf, rms);
+            }
+        }
         float a2 = GoertzelMag(_windowed, candHz * 2f, sampleRate);
         if (candHz * 2f <= MaxFreq && a2 > a1 * 2.8f)
         {

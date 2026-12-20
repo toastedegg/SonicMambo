@@ -1,0 +1,1688 @@
+@font-face {
+  font-family: 'Fraunces';
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+body:has(.spectra) {
+  background: #090a10;
+}
+.spectra {
+  width: 100%;
+  margin: auto;
+  color: var(--ink);
+  font:
+    520 15px/1.2 'DM Sans',
+    'Arial',
+    sans-serif;
+  color-scheme: dark;
+  letter-spacing: -0.025em;
+}
+.spectra .instrument {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--milk);
+  min-height: 540px;
+  height: 100vh;
+  height: 100dvh;
+}
+.spectra .sm-head,
+.spectra .sm-foot {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  margin: 0 4.5vw;
+  position: relative;
+  z-index: 3;
+}
+.spectra .sm-head {
+  height: clamp(72px, 9vw, 90px);
+  border-bottom: 1px solid #57432b33;
+}
+.spectra .sm-brand {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  font-size: clamp(17px, 2.15vw, 25px);
+  font-weight: 850;
+  letter-spacing: -0.078em;
+  white-space: nowrap;
+}
+.spectra .sm-logo {
+  height: 1.48em;
+  width: 1.48em;
+  flex: none;
+}
+.spectra .instrument :where(button) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  background: none;
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+  touch-action: manipulation;
+}
+.spectra .instrument :where(button):active {
+  transform: translateY(2px) scale(0.968);
+}
+.spectra .instrument :where(button):disabled {
+  opacity: 0.4;
+}
+.spectra .song {
+  font-size: clamp(15px, 1.72vw, 19px);
+  font-weight: 630;
+  letter-spacing: -0.045em;
+  gap: 7px;
+}
+.spectra .s-ico {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+  flex: none;
+}
+.spectra .arrow {
+  width: 13px;
+  height: 13px;
+}
+.spectra .scorekey {
+  justify-self: end;
+  font-weight: 630;
+  font-size: 15px;
+  letter-spacing: -0.024em;
+}
+.spectra .eyeline,
+.spectra .sm-tiny {
+  font:
+    600 11px/1.2 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+}
+.spectra .eyeline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  letter-spacing: 0.14em;
+}
+.spectra .index {
+  color: var(--muted);
+}
+.spectra .field {
+  position: absolute;
+  z-index: 0;
+  top: 29%;
+  height: 60%;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  display: block;
+}
+.spectra .micro {
+  display: grid;
+  grid-template-columns: repeat(4, 3px);
+  grid-auto-rows: 3px;
+  gap: 1.25px;
+  align-items: center;
+  transform: skewX(-9deg);
+}
+.spectra .micro b {
+  height: 3px;
+  width: 3px;
+  display: block;
+  border-radius: 0.5px;
+  background: #e3bcfa;
+}
+.spectra .transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(15px, 2.3vw, 25px);
+}
+.spectra .clay .s-ico {
+  width: 40%;
+  height: 40%;
+  stroke-width: 1.9;
+}
+.spectra .primary .s-ico {
+  fill: currentColor;
+  stroke: none;
+  width: 37%;
+  height: 37%;
+  filter: drop-shadow(0 1px 1px #82240069);
+}
+@media (hover: hover) {
+  .spectra .instrument :where(button):enabled:hover {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+  }
+  .spectra .instrument :where(button):enabled:active {
+    transform: translateY(2px) scale(0.96);
+  }
+}
+.spectra .tempo {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  margin-left: -8px;
+}
+.spectra .tempo button {
+  width: 42px;
+  font-size: 22px;
+  font-weight: 450;
+  min-height: 44px;
+}
+.spectra .tempo .s-ico {
+  width: 17px;
+  height: 17px;
+}
+.spectra .rate {
+  font-size: 21px;
+  letter-spacing: -0.055em;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.spectra .rate small {
+  margin-left: 2px;
+  letter-spacing: 0.025em;
+  color: var(--muted);
+  font-size: 11px;
+}
+.spectra .meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: end;
+}
+.spectra .meter i {
+  height: 10px;
+  width: 10px;
+  background: #ffffff38;
+  box-shadow: inset 0 1px 2px #64523b38;
+  border-radius: 50%;
+  transition: background 0.09s ease;
+}
+.spectra .meter span {
+  margin-right: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.spectra {
+  --milk: #101117;
+  --ink: #fff6e8;
+  --muted: #c2bcc9;
+}
+.spectra .instrument {
+  background: radial-gradient(ellipse at 75% 56%, #332540 0%, #19182a 26%, #090a10 67%);
+}
+.spectra .grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  opacity: 0.17;
+  background-size: 171px 171px;
+}
+.spectra .reading .grain {
+  display: none;
+}
+.spectra .sm-head,
+.spectra .sm-foot {
+  color: #fffefd;
+}
+.spectra .sm-brand,
+.spectra .rate,
+.spectra .call {
+  color: #fffcf5;
+}
+.spectra .call {
+  display: flow-root;
+}
+.spectra .call > span {
+  display: block;
+}
+.spectra .sm-foot .clay:not(.primary) {
+  color: #f0ebff;
+  background: linear-gradient(135deg, #fff7ed10, #d4fbff05, #efd3ff11);
+  border-color: #ede7ff55;
+}
+.spectra .sm-foot .primary {
+  background: linear-gradient(133deg, #ffdfdc, #f5eaff 25%, #fffef3 48%, #dbffff 79%, #bec6ff);
+}
+@supports (background-clip: text) {
+  @media (forced-colors: none) {
+    .spectra .sm-brand span,
+    .spectra .call > span,
+    .spectra .rate {
+      background-image: linear-gradient(
+        126deg,
+        #fff6e4 7%,
+        #fffefd 23%,
+        #d1f8ff 39%,
+        #e3e1ff 55%,
+        #ffe1e2 75%,
+        #fffaee 94%
+      );
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .spectra .call > span {
+      margin: -0.25em -0.24em -0.34em;
+      padding: 0.25em 0.24em 0.34em;
+    }
+    .spectra .sm-brand span {
+      padding: 0.1em;
+      margin: -0.1em;
+    }
+    .spectra .rate small {
+      -webkit-text-fill-color: #d4d4e5;
+    }
+  }
+}
+.spectra .sm-head {
+  border-color: #ffffff29;
+}
+.spectra .field {
+  width: 65%;
+  height: 89%;
+  left: 37%;
+  top: 9%;
+  opacity: 1;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.spectra .input-ripple {
+  position: absolute;
+  width: 156%;
+  mask-image: linear-gradient(to right, transparent 19%, black 43%);
+  height: 53%;
+  top: 23.5%;
+  left: -28%;
+  pointer-events: none;
+}
+.spectra .pick-shell {
+  position: relative;
+  width: min(66cqw, 56cqh);
+  aspect-ratio: 9/10;
+  transform: translate(-1%, var(--lift, 0%)) rotate(calc(14deg + var(--tilt, 0deg)));
+  isolation: isolate;
+}
+.spectra .pick-shell::before {
+  content: '';
+  position: absolute;
+  inset: -52%;
+  mask-image: radial-gradient(ellipse closest-side, black 60%, transparent);
+  background:
+    radial-gradient(ellipse at 28% 48%, #247cec55, transparent 31%),
+    radial-gradient(ellipse at 56% 27%, #9890fc4a, transparent 32%),
+    radial-gradient(ellipse at 68% 53%, #bf66d848, transparent 36%);
+  z-index: -2;
+}
+/* A single beam of dispersed light continues beyond both sides of the bevel. */
+.spectra .prism {
+  position: absolute;
+  width: 280%;
+  height: 66%;
+  left: 40%;
+  top: 37%;
+  transform: translate(-50%, -50%) rotate(-48deg) translateY(var(--scatter, 0%));
+  mix-blend-mode: screen;
+  opacity: calc(0.73 + 0.3 * var(--sheen, 0.1));
+  mask-image: radial-gradient(
+    ellipse closest-side,
+    #0002 18%,
+    #0009 32%,
+    #000 39%,
+    #0006 59%,
+    transparent 96%
+  );
+  background: linear-gradient(
+    178deg,
+    transparent 21%,
+    #715eff45 33%,
+    #43baff8a 41%,
+    #9affed99 46%,
+    #fdf8ccaa 49%,
+    #faab9c77 54%,
+    #f578da70 59%,
+    #874bfb36 65%,
+    transparent 79%
+  );
+  filter: blur(9px);
+}
+.spectra .prism::before,
+.spectra .prism::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    182deg,
+    transparent 40%,
+    #9ac8ff 47%,
+    #ffffde 48%,
+    #ffb4ab 50%,
+    transparent 56%
+  );
+  opacity: 0.57;
+}
+.spectra .prism::after {
+  transform: rotate(-6deg) translateY(-12%);
+  opacity: 0.32;
+}
+.spectra .pick-shell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(6px 20px 26px #01030a88);
+}
+.spectra .pick-shell .reflection {
+  position: absolute;
+  inset: 0;
+  mask: url('/spectra-pick.webp') center / contain no-repeat;
+  background: linear-gradient(
+      113deg,
+      transparent 33%,
+      #a5ffff55 42%,
+      #fffbe9 48%,
+      #ffd6fb99 50%,
+      transparent 60%
+    )
+    var(--reflection, 50%) 50% / 245% 100%;
+  opacity: var(--sheen, 0.1);
+  mix-blend-mode: screen;
+}
+.spectra .glint {
+  position: absolute;
+  width: 12%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: -12deg;
+  background: radial-gradient(closest-side, #fffef1 3%, #ffd58161 32%, transparent);
+  filter: drop-shadow(0 0 7px #ffd88fa8);
+}
+.spectra .glint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fffeef;
+  clip-path: polygon(
+    50% 0%,
+    54% 34%,
+    59% 43%,
+    69% 48%,
+    96% 50%,
+    69% 52%,
+    59% 57%,
+    54% 66%,
+    50% 100%,
+    46% 66%,
+    41% 57%,
+    31% 52%,
+    4% 50%,
+    31% 48%,
+    41% 43%,
+    46% 34%
+  );
+}
+.spectra .glint.first {
+  left: 23%;
+  top: 6.2%;
+}
+.spectra .glint.second {
+  left: 88%;
+  top: 52%;
+  width: 6.2%;
+}
+.spectra .eyeline {
+  font-size: 11px;
+  color: #f6e1ce;
+  margin-bottom: 0.8vw;
+}
+.spectra .call {
+  font:
+    italic 450 clamp(78px, 11.75vw, min(16vh, 184px))/0.84 'Fraunces',
+    'Georgia',
+    serif;
+  letter-spacing: -0.089em;
+  display: block;
+  text-indent: 0;
+  white-space: pre-line;
+  margin-left: -0.06em;
+}
+.spectra .clay {
+  width: 50px;
+  box-shadow: none;
+  background: #ffffff09;
+  border: 1px solid #f8f7fb50;
+  color: #eee;
+}
+.spectra .primary {
+  width: 64px;
+  border: 0;
+  background: linear-gradient(130deg, #f4e3f4, #fbfbec 51%, #a7e9e8);
+  color: #191824;
+}
+.spectra .sm-foot {
+  height: clamp(96px, 12vw, 128px);
+  padding-bottom: 1vw;
+  grid-template-columns: auto 1fr auto;
+  gap: 3vw;
+}
+.spectra .transport {
+  grid-column: 1;
+  grid-row: 1;
+  gap: 12px;
+}
+.spectra .tempo {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+}
+.spectra .meter i {
+  background: #ffffff38;
+}
+.spectra .meter i.lit {
+  background: #fbe5ff;
+  box-shadow: 0 0 12px #f8b7ee;
+}
+.spectra .instrument button:disabled {
+  cursor: default;
+}
+.spectra :focus-visible {
+  outline: 2px solid #c1d4ff;
+  outline-offset: 3px;
+}
+.spectra .song {
+  min-width: 0;
+  max-width: 39vw;
+}
+.spectra .song span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spectra .ear {
+  position: relative;
+  align-self: flex-start;
+  margin: auto 0 auto 6.5vw;
+  transform: translateY(-2vw);
+  z-index: 1;
+}
+.spectra .call {
+  font-variation-settings: 'opsz' 100;
+  letter-spacing: -0.075em;
+}
+.spectra .clip-mode {
+  justify-self: start;
+  color: #e3d4fe;
+}
+.spectra .call:is(.paused, .loading, .find) {
+  font-size: min(10vw, 15vh, 168px);
+}
+.spectra .aside {
+  position: absolute;
+  top: 100%;
+  padding-top: clamp(14px, 3vh, 40px);
+  width: 33vw;
+  font-size: clamp(14px, 1.26vw, 20px);
+  color: var(--muted);
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+}
+.spectra .connect {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.spectra .connect i {
+  height: 8px;
+  width: 8px;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.spectra .connected {
+  background: #96f5d4;
+}
+.spectra .clay {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.spectra .clay:hover {
+  border-color: #fff9;
+}
+.spectra .sm-head,
+.spectra .sm-foot {
+  flex: none;
+}
+.spectra .sound-note {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #f6dbad;
+  pointer-events: none;
+}
+.spectra .reading .field {
+  opacity: 0.09;
+}
+.spectra .stand {
+  margin: auto;
+  position: relative;
+  width: min(91vw, calc((100dvh - 274px) * 2), 1280px);
+  min-width: min(91vw, 710px);
+}
+.spectra .pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spectra .pages button {
+  min-width: 44px;
+  font-size: 20px;
+}
+.spectra .pages button:last-child {
+  margin-left: auto;
+  font-size: 15px;
+  color: #e5d7fa;
+}
+.spectra .score-paper {
+  background: #fffbf0;
+  border-radius: 12px;
+  overflow: auto;
+  color: #161616;
+  padding: 6px 10px;
+}
+.spectra .score-line {
+  aspect-ratio: 1280/312;
+}
+.spectra .stand.single {
+  width: min(91vw, calc((100dvh - 280px) * 1.84), 920px);
+  min-width: min(91vw, 560px);
+}
+.spectra .stand.single .score-line {
+  aspect-ratio: 660/356;
+}
+.spectra .instrument.reading {
+  height: auto;
+  min-height: max(100dvh, 560px);
+}
+.spectra .sp-dialog {
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  width: min(92vw, 435px);
+  max-width: 100%;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  background: #171824;
+  color: #fff6e8;
+  border: 1px solid #e7e0ff27;
+  border-radius: 22px;
+  box-shadow: 0 22px 100px #0008;
+  scrollbar-color: #585568 transparent;
+}
+.sp-dialog::backdrop {
+  background: #04051299;
+  backdrop-filter: blur(14px);
+}
+.sp-dialog.expanded {
+  width: min(95vw, 1100px);
+}
+.sp-cap {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 14px 26px;
+  background: #171824;
+  z-index: 5;
+  border-bottom: 1px solid #ffffff17;
+}
+.sp-cap h2 {
+  font:
+    700 24px/1.1 'DM Sans',
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.sp-cap button {
+  width: 44px;
+  height: 44px;
+  color: #dfd9ec;
+  line-height: 1;
+  font-size: 28px;
+}
+.sp-options {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 20px 26px 26px;
+  line-height: 1.42;
+  letter-spacing: -0.012em;
+}
+.sp-options p,
+.sp-options small {
+  color: #c5c3d4;
+  font-size: 14px;
+}
+.sp-options p[role='alert'] {
+  color: #ffc199;
+}
+.sp-options button,
+.sp-options .upload {
+  border: 1px solid #fff3;
+  border-radius: 10px;
+  min-height: 46px;
+  font-weight: 620;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.sp-options button:hover,
+.sp-cap button:hover,
+.sp-options .upload:hover {
+  background-color: #ffffff0b;
+}
+.sp-options .sp-primary,
+.sp-options .upload {
+  background: #e3d9f4;
+  color: #161521;
+  text-align: center;
+}
+.sp-options .sp-primary:hover,
+.sp-options .upload:hover {
+  background: #fff7ed;
+}
+.sp-options .amp-monitor {
+  display: grid;
+  gap: 8px;
+  padding-block: 10px 14px;
+  border-block: 1px solid #ffffff20;
+}
+.sp-options .amp-monitor label:first-child {
+  font-weight: 650;
+  min-height: 42px;
+  cursor: pointer;
+}
+.sp-options .amp-monitor input[role='switch'] {
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 13px, #fff 9px, transparent 10px), #514f65;
+  cursor: pointer;
+}
+.sp-options .amp-monitor input[role='switch']:checked {
+  background: radial-gradient(circle at 31px, #171824 9px, transparent 10px), #96f5d4;
+}
+@media (forced-colors: active) {
+  .sp-options .amp-monitor input[role='switch'] {
+    appearance: auto;
+  }
+}
+.sp-options button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sp-options .sp-row,
+.sp-options label,
+.sp-options .song-choice,
+.bar-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sp-options .sp-row button,
+.sp-options .song-choice {
+  border: 0;
+  color: #e3d4fe;
+  padding: 6px 0;
+  text-align: left;
+}
+.sp-options .song-choice {
+  width: 100%;
+  color: inherit;
+  gap: 12px;
+  border-bottom: 1px solid #ffffff15;
+  border-radius: 0;
+  padding: 15px 0;
+}
+.sp-options .song-choice[aria-pressed='true'] {
+  color: #b1fafa;
+}
+.sp-options strong,
+.sp-options .song-choice span {
+  overflow-wrap: anywhere;
+}
+.sp-options .song-choice small {
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.sp-options .upload {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+.sp-options .upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.sp-options .upload:focus-within {
+  outline: 2px solid #cbfded;
+}
+.sp-options a {
+  color: #d7c2f8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-options summary {
+  cursor: pointer;
+  line-height: 42px;
+}
+.sp-options details p {
+  margin: 8px 0;
+}
+.sp-options select,
+.sp-options input[type='number'] {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  max-width: 66%;
+  background: #262738;
+  color: #fff6e8;
+  padding: 9px;
+  border-radius: 8px;
+  min-height: 44px;
+}
+.sp-options input {
+  accent-color: #dccef9;
+}
+.sp-options input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.sp-options input[type='range'] {
+  width: 43%;
+  margin-left: auto;
+  height: 35px;
+  cursor: pointer;
+}
+.sp-options output {
+  width: 3ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #cbc3d8;
+}
+.bar-range label {
+  width: 46%;
+  flex-wrap: wrap;
+}
+.bar-range input[type='number'] {
+  width: 80px;
+}
+.sp-options.library {
+  gap: 0;
+  padding-top: 8px;
+}
+.library .sp-primary {
+  margin-top: 10px;
+}
+.library h3 {
+  margin: 22px 0 6px;
+  color: #bcb5cb;
+  font-size: 14px;
+}
+.studio-tools {
+  background: #171824;
+  color: #f1edf6;
+  letter-spacing: normal;
+  line-height: 1.45;
+  padding: 12px;
+  color-scheme: dark;
+}
+.studio-tools .sp-heading-lg,
+.studio-tools .sp-heading-md {
+  color: #fffaf4;
+  letter-spacing: -0.04em;
+  font-family: inherit;
+}
+.studio-tools .sp-section-label,
+.studio-tools .text-sp-text-muted {
+  color: #bcb5d1;
+}
+.studio-tools .text-sp-text-sub {
+  color: #d7d4e4;
+}
+.studio-tools :is(.sp-card-padded, .sp-card, .sp-card-interactive, .bg-sp-base) {
+  border: 1px solid #ffffff1f;
+  background: #20212f;
+  box-shadow: none;
+}
+.studio-tools :is([class*='bg-sp-elevated'], .sp-card-interactive:hover) {
+  background: #2c2d40;
+}
+.studio-tools .sp-btn-secondary,
+.studio-tools .sp-btn-primary-compact {
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  box-shadow: none;
+  font-family: inherit;
+  transform: none;
+}
+.studio-tools .sp-btn-secondary {
+  background: #2c2d40;
+  color: #f0e9ff;
+}
+.studio-tools .sp-btn-primary-compact {
+  background: #e3d9f4;
+  color: #161521;
+}
+.studio-tools .text-sp-green {
+  color: #9af1d9;
+}
+.studio-tools .border-sp-green {
+  border-color: #9af1d9;
+}
+.studio-tools .text-sky-400,
+.studio-tools .text-sky-300 {
+  color: #bfdcff;
+}
+.studio-tools div,
+.studio-tools section {
+  min-width: 0;
+}
+.studio-tools select {
+  max-width: 100%;
+}
+.studio-tools .sp-card-interactive > div {
+  flex-wrap: wrap;
+}
+.studio-tools header .sp-section-label {
+  display: none;
+}
+.spectra .call {
+  word-spacing: 0.1em;
+}
+.spectra .sm-foot .primary:enabled:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 0 20px #cbd7ff26;
+}
+@media (max-width: 760px) {
+  .spectra .stand {
+    width: min(94vw, 560px);
+    min-width: 0;
+  }
+  .spectra .score-line {
+    aspect-ratio: 660/312;
+  }
+}
+@media (max-width: 680px) {
+  .spectra .instrument {
+    min-height: 602px;
+  }
+  .spectra .sm-head {
+    grid-template-columns: 1fr auto;
+    height: 65px;
+    margin-inline: 5vw;
+  }
+  .spectra .sm-brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .spectra .song {
+    position: absolute;
+    top: calc(100% + 4px);
+    justify-self: center;
+    max-width: 92vw;
+    font-size: 17px;
+  }
+  .spectra .ear {
+    align-self: center;
+    text-align: center;
+    margin: clamp(49px, 10dvh, 144px) 0 auto;
+    transform: none;
+  }
+  .spectra .eyeline {
+    font-size: 10px;
+    margin: 0 auto;
+  }
+  .spectra .call,
+  .spectra .call:is(.paused, .find, .loading) {
+    font-size: clamp(50px, min(15.5vw, 9.8dvh), 90px);
+    white-space: normal;
+    line-height: 0.99;
+    margin: 0;
+  }
+  .spectra .aside {
+    width: 88vw;
+    left: 50%;
+    transform: translateX(-50%);
+    padding-top: 9px;
+  }
+  .spectra .input-ripple {
+    width: 136%;
+    mask-image: none;
+    left: -18%;
+  }
+  .spectra .field {
+    top: 57.5%;
+    height: min(42%, 80vw);
+    width: 100%;
+    left: 0;
+    translate: 0 -50%;
+  }
+  .spectra .sm-foot {
+    grid-template-columns: auto auto;
+    grid-template-rows: 78px 52px;
+    gap: 0;
+    height: calc(150px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    margin-inline: 6vw;
+  }
+  .spectra .transport {
+    grid-column: 1/-1;
+    grid-row: 1;
+    gap: 19px;
+  }
+  .spectra .tempo {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .spectra .meter {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .spectra .stand {
+    margin-top: max(54px, calc((100dvh - 225px - 92vw) / 2));
+  }
+  .spectra .score-paper {
+    padding: 3px;
+  }
+  .sp-options {
+    padding: 15px 18px 22px;
+  }
+  .sp-cap {
+    padding: 10px 10px 8px 18px;
+  }
+  .studio-tools {
+    padding: 0;
+  }
+  .studio-tools > .max-w-5xl {
+    padding: 18px 14px;
+  }
+  .studio-tools .sp-heading-lg {
+    font-size: 24px;
+  }
+  .studio-tools .sp-heading-md {
+    font-size: 18px;
+  }
+  .studio-tools .sp-card-interactive,
+  .studio-tools .sp-card-padded {
+    padding: 14px;
+  }
+}
+@media (max-height: 700px) and (max-width: 680px) {
+  .spectra .ear {
+    margin-top: 49px;
+  }
+  .spectra .field {
+    top: 57%;
+    height: 36%;
+  }
+  .spectra .sm-foot {
+    height: 132px;
+  }
+}
+@media (max-height: 540px) and (min-width: 681px) {
+  .spectra .instrument {
+    min-height: 366px;
+  }
+  .spectra .sm-head {
+    height: 58px;
+  }
+  .spectra .sm-foot {
+    height: 80px;
+  }
+  .spectra .call {
+    font-size: 15vh;
+  }
+  .spectra .field {
+    height: 62%;
+    top: 18%;
+  }
+  .spectra .aside {
+    padding-top: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spectra .instrument * {
+    transition: none !important;
+  }
+}
+
+.spectra .phrase-guide {
+  margin-top: clamp(25px, 5dvh, 54px);
+  width: min(43vw, 600px);
+}
+.spectra .anchors {
+  font-size: clamp(14px, 1.17vw, 18px);
+  color: #cdc9db;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.spectra .anchors span {
+  color: #d4f4ff;
+  font-weight: 600;
+}
+.spectra .note-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 0.6vw, 11px);
+  margin: 14px 0 0;
+  max-width: 100%;
+}
+.spectra .note-slot {
+  width: clamp(31px, 3.25vw, 50px);
+  height: clamp(33px, 3.25vw, 50px);
+  border: 1px solid #c7c8f457;
+  background: #b7bbff0a;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-size: clamp(16px, 1.5vw, 22px);
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.spectra .note-slot.endpoint {
+  font-weight: 650;
+  color: #d8f2ff;
+  border-color: #b3d3ee90;
+  background: #a5aff31c;
+  min-width: 30px;
+  font-size: clamp(14px, 1.19vw, 18px);
+}
+.spectra .note-slot.bent {
+  flex: none;
+  width: clamp(65px, 6vw, 87px);
+}
+.spectra .note-slot sup {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #20243b;
+  color: #d7f5ff;
+  font-size: 14px;
+  width: 19px;
+  height: 19px;
+}
+.spectra .note-slot[aria-current] {
+  border-color: #c8ffff;
+  box-shadow: 0 0 14px #70c9ff44;
+  background-color: #6ca4d42c;
+}
+.spectra .note-slot[data-state='✓'] {
+  background-color: #bdfbf1;
+  color: #141525;
+  border-color: #bdfbf1;
+}
+.spectra .note-slot:is([data-state='↑'], [data-state='↓'], [data-state='◷']) {
+  color: #ffe0ae;
+  border-color: #edbf89;
+  background-color: #ffc38e19;
+}
+.spectra .note-row.compact {
+  gap: 4px;
+}
+.spectra .compact .note-slot {
+  height: 32px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.spectra .phrase-guide small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.spectra .ear:has(.phrase-guide) .aside {
+  padding-top: 14px;
+  width: min(43vw, 545px);
+}
+.spectra .ear:has(.phrase-guide) .call {
+  white-space: normal;
+  font-size: clamp(55px, min(9.5vw, 14vh), 148px);
+  word-spacing: 0.09em;
+}
+.spectra .ear:has(.phrase-guide) {
+  transform: translateY(-2.8vh);
+}
+@media (max-width: 680px) {
+  .spectra .ear:has(.phrase-guide) {
+    transform: none;
+    margin-top: clamp(46px, 6dvh, 70px);
+  }
+  .spectra .ear:has(.phrase-guide) .call {
+    font-size: clamp(41px, min(14vw, 8.2dvh), 74px);
+  }
+  .spectra .phrase-guide {
+    margin: clamp(14px, 2.6dvh, 26px) auto 0;
+    width: 91vw;
+  }
+  .spectra .anchors {
+    font-size: clamp(12px, 3.45vw, 15px);
+  }
+  .spectra .note-row {
+    justify-content: center;
+    gap: 6px;
+    margin-top: 11px;
+  }
+  .spectra .note-row.compact {
+    gap: 3px;
+  }
+  .spectra .note-slot {
+    width: 9vw;
+    height: min(9.3vw, 42px);
+    border-radius: 8px;
+  }
+  .spectra .ear:has(.phrase-guide) .aside {
+    width: 90vw;
+    padding-top: 10px;
+  }
+  .spectra .instrument:has(.phrase-guide) .field {
+    top: 63%;
+    height: min(34%, 73vw);
+  }
+}
+@media (max-width: 680px) and (max-height: 735px) {
+  .spectra .instrument:has(.phrase-guide) .field {
+    top: 64%;
+    height: 25%;
+  }
+  .spectra .ear:has(.phrase-guide) .eyeline {
+    min-height: 32px;
+  }
+  .spectra .ear:has(.phrase-guide) .aside {
+    font-size: 13px;
+    padding-top: 4px;
+  }
+  .spectra .phrase-guide {
+    margin-top: 12px;
+  }
+  .spectra .note-row {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 550px) and (min-width: 681px) {
+  .spectra .phrase-guide {
+    margin-top: 16px;
+  }
+  .spectra .note-row {
+    margin-top: 7px;
+  }
+  .spectra .ear:has(.phrase-guide) .eyeline {
+    min-height: 30px;
+  }
+  .spectra .ear:has(.phrase-guide) .aside {
+    padding-top: 6px;
+  }
+}
+
+.spectra .note-slot .hear-target {
+  position: absolute;
+  inset: -3px;
+  z-index: 2;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  border-radius: inherit;
+  cursor: pointer;
+}
+.spectra .note-slot .hear-target:hover {
+  background-color: #c8ffff14;
+}
+.spectra .note-slot sup {
+  pointer-events: none;
+}
+
+/* Practice keeps the response directly under the handoff cue. */
+.spectra .instrument .ear,
+.spectra .instrument .ear:has(.phrase-guide) {
+  margin: auto;
+  transform: translateY(-4dvh);
+  text-align: center;
+  align-self: center;
+  width: 94vw;
+}
+.spectra .instrument .eyeline {
+  margin: 0 auto 1.2vh;
+  justify-content: center;
+  font-size: clamp(13px, 1.3vw, 18px);
+  max-width: 100%;
+  text-wrap: balance;
+}
+.spectra .instrument .ear .call,
+.spectra .instrument .ear:has(.phrase-guide) .call {
+  font-size: clamp(44px, min(12vw, 14dvh), 151px);
+  line-height: 1;
+  white-space: normal;
+  margin: 0 auto;
+  word-spacing: 0.08em;
+}
+.spectra .instrument .ear .call.count {
+  font-variant-numeric: tabular-nums;
+}
+.spectra .instrument .ear .aside {
+  width: min(96%, 690px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding-top: clamp(13px, 2.6dvh, 30px);
+}
+.spectra .phrase-guide {
+  margin: clamp(16px, 4dvh, 50px) auto 0;
+  width: min(94vw, 930px);
+}
+.spectra .note-row {
+  justify-content: center;
+  gap: clamp(4px, 0.8vw, 14px);
+  margin-top: clamp(14px, 2.3dvh, 32px);
+}
+.spectra .note-slot {
+  height: clamp(39px, min(6vw, 9vh), 84px);
+  width: clamp(38px, 6vw, 84px);
+  border-radius: 20%;
+  background: linear-gradient(140deg, #d3ccff14, #afc5ff04);
+  font-size: clamp(17px, 2.2vw, 30px);
+}
+.spectra .note-slot.endpoint {
+  font-size: clamp(14px, 1.6vw, 24px);
+}
+.spectra .note-slot.bent {
+  width: clamp(69px, 8.5vw, 132px);
+  border-radius: 16% / 21%;
+}
+.spectra .compact .note-slot {
+  font-size: clamp(13px, 1.4vw, 21px);
+  height: clamp(32px, 5vw, 66px);
+}
+.spectra .note-slot[aria-current] {
+  border-color: #e9faff;
+  background: #6fbaff22;
+  box-shadow:
+    0 0 28px #589bf434,
+    inset 0 0 16px #8bc9ff24;
+}
+.spectra .note-slot[data-state='✓'] {
+  background: linear-gradient(132deg, #ffc3d5, #fff2ce 26%, #9deee8 53%, #b3caff 76%, #e7b5ff);
+  box-shadow: 0 3px 26px #89aaff31;
+  color: #1b1a3a;
+  border-color: #ffffffe0;
+}
+.spectra .note-slot[data-state='✓'] sup {
+  color: #dcfff9;
+  border: 1px solid #b4fbff;
+  z-index: 1;
+}
+.spectra .note-slot .hear-target {
+  min-height: 0;
+}
+.spectra .practice-trace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.spectra .practice-trace .input-ripple {
+  inset: 13% 0 auto;
+  margin: 0;
+  width: 100%;
+  height: 23%;
+  opacity: 0.55;
+  mask-image: none;
+}
+.spectra .cleared {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: #fff2cb;
+}
+.spectra .instrument .cleared button {
+  color: #151624;
+  background: linear-gradient(125deg, #fddde5, #fff4d6, #b6fbf5, #dbbeff);
+  border-radius: 25px;
+  font-size: 15px;
+  min-height: 44px;
+  padding: 0 20px;
+  font-weight: 620;
+}
+.spectra .performance-mode {
+  margin-top: 26px;
+  color: #c6e7fc;
+}
+.device-route {
+  padding-block: 6px;
+  max-width: 100%;
+  width: 100%;
+}
+.device-route label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 8px;
+}
+.device-route select {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  color: #eee;
+  background: #191925;
+  border: 1px solid #494965;
+  border-radius: 10px;
+  min-height: 40px;
+}
+.device-route small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spectra .note-slot[data-state='✓'] {
+    animation: prism-hit 0.43s both;
+  }
+  @keyframes prism-hit {
+    0% {
+      transform: scale(0.93);
+    }
+    28% {
+      box-shadow:
+        -9px -2px 30px #ffaaca88,
+        9px 2px 26px #7cefff88;
+      transform: translateY(-4px) scale(1.06);
+      filter: brightness(1.3);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+@media (max-width: 680px) {
+  .spectra .instrument .ear .call,
+  .spectra .instrument .ear:has(.phrase-guide) .call {
+    font-size: min(16.4vw, 10dvh);
+  }
+  .spectra .instrument .ear .aside {
+    font-size: 14px;
+  }
+  .spectra .note-slot {
+    width: 10.8vw;
+    height: 11.1vw;
+  }
+  .spectra .note-slot.bent {
+    width: 19vw;
+  }
+  .spectra .note-slot.bent,
+  .spectra .note-slot.endpoint {
+    font-size: clamp(12px, 3.35vw, 17px);
+  }
+  .spectra .note-row.compact {
+    gap: 3px;
+  }
+  .spectra .compact .note-slot {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .spectra .practice-trace .input-ripple {
+    top: 16%;
+    height: 12%;
+  }
+}
+@media (max-height: 670px) {
+  .spectra .instrument .ear .aside {
+    padding-top: 8px;
+  }
+  .spectra .cleared {
+    gap: 4px;
+  }
+  .spectra .cleared button {
+    min-height: 36px;
+  }
+  .spectra .instrument .ear .eyeline {
+    min-height: 27px;
+  }
+}
+
+/* A steady horizontal reading order with a half-box of rise per semitone. */
+.spectra .instrument .note-row {
+  --box: clamp(28px, min(10.8vw, 7.4dvh), 72px);
+  --unit: min(var(--box), calc((min(31dvh, 340px) - var(--box)) / max(1, var(--rows) - 1)));
+  align-items: flex-start;
+  height: calc(var(--box) + (var(--rows) - 1) * var(--unit));
+}
+.spectra .instrument .note-row .note-slot {
+  top: calc(var(--unit) * var(--drop));
+  height: var(--box);
+  width: var(--box);
+  max-width: 100%;
+}
+.spectra .instrument .note-row .note-slot.bent {
+  width: calc(var(--box) * 1.78);
+}
+.spectra .instrument .note-row.compact {
+  --box: clamp(28px, min(8.8vw, 6.8dvh), 58px);
+}
+.spectra .instrument .ear:has(.phrase-guide) .call {
+  font-size: min(14vw, 10dvh, 112px);
+}
+.spectra .instrument .ear:has(.phrase-guide) {
+  transform: translateY(-1dvh);
+}
+.spectra .instrument .ear:has(.cleared) {
+  transform: translateY(-4dvh);
+}
+.spectra .instrument .cleared {
+  gap: 7px;
+}
+.spectra .instrument .note-row .endpoint {
+  flex-shrink: 0;
+}
+.spectra .instrument .note-row.compact .note-slot.bent {
+  min-width: 54px;
+}
+@media (max-width: 680px) {
+  .spectra .instrument .ear:has(.cleared) {
+    transform: translateY(-4.5dvh);
+  }
+  .spectra .instrument .note-row.compact {
+    gap: 2px;
+  }
+  .spectra .instrument .note-row.compact .note-slot {
+    font-size: 12px;
+  }
+}
+@media (max-height: 750px) {
+  .spectra .instrument .ear:has(.cleared) .cleared > span {
+    display: none;
+  }
+  .spectra .instrument .ear:has(.cleared) .phrase-guide {
+    margin-top: 10px;
+  }
+  .spectra .instrument .ear:has(.cleared) .note-row {
+    --unit: min(var(--box), calc(21dvh / var(--rows)));
+  }
+}
+@media (max-height: 670px) {
+  .spectra .instrument .note-row {
+    --unit: min(var(--box), calc(24dvh / var(--rows)));
+    margin-top: 10px;
+  }
+  .spectra .instrument .phrase-guide {
+    margin-top: 9px;
+  }
+}
+
+@media (max-width: 680px) and (max-height: 610px) {
+  .spectra .instrument {
+    min-height: min(540px, 100dvh);
+  }
+  .spectra .instrument .sm-foot {
+    height: 100px;
+    grid-template-rows: 60px 36px;
+  }
+  .spectra .instrument .sm-foot .primary {
+    height: 52px;
+    width: 52px;
+  }
+  .spectra .instrument .ear:has(.cleared) {
+    transform: translateY(-3dvh);
+  }
+}
+@media (max-height: 460px) {
+  .spectra .instrument:not(.reading) {
+    min-height: 360px;
+  }
+  .spectra .instrument .ear .eyeline {
+    font-size: 11px;
+    margin-bottom: 1px;
+  }
+  .spectra .instrument .ear:has(.phrase-guide) .call {
+    font-size: min(8dvh, 34px);
+  }
+  .spectra .instrument .ear:has(.cleared) .call {
+    display: none;
+  }
+  .spectra .instrument .ear:has(.cleared) .aside {
+    padding-top: 4px;
+  }
+  .spectra .instrument .ear:has(.cleared) .cleared {
+    gap: 2px;
+  }
+  .spectra .instrument .ear:has(.cleared) .cleared > span {
+    display: block;
+    font-size: 12px;
+  }
+  .spectra .instrument .ear:has(.cleared) .cleared button {
+    min-height: 34px;
+  }
+  .spectra .instrument .note-row {
+    --unit: min(var(--box), calc(18dvh / var(--rows)));
+  }
+  .spectra .instrument .ear:has(.cleared) .note-row {
+    --unit: min(var(--box), calc(14dvh / var(--rows)));
+  }
+}
+
+.spectra .exit-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #dddafa;
+  font-size: 28px;
+  line-height: 1;
+}
+.spectra .lesson-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #c9c8dc;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lesson-progress progress {
+  appearance: none;
+  border: 0;
+  background: #ffffff1f;
+  border-radius: 10px;
+  overflow: hidden;
+  height: 7px;
+  width: min(33vw, 520px);
+  accent-color: #90e4f0;
+}
+.lesson-progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.lesson-progress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #80dbef, #c4baf7, #ffe4b2);
+  border-radius: 10px;
+}
+.lesson-progress progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #80dbef, #c4baf7, #ffe4b2);
+}
+.spectra .instrument .eyeline {
+  display: flex;
+}
+.spectra .tempo button:not([aria-label]) {
+  width: auto;
+  border: none;
+  font: inherit;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .spectra .sm-head:has(.lesson-progress) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .spectra .lesson-progress {
+    min-width: 0;
+    gap: 6px;
+  }
+  .lesson-progress progress {
+    min-width: 0;
+    flex: 1;
+    width: auto;
+  }
+  .spectra .lesson-progress span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .spectra .lesson-progress span {
+    display: none;
+  }
+}

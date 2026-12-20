@@ -1,3 +1,4 @@
+import {registerOutput, releaseOutput} from '../audio/output';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -5,6 +6,7 @@ import {
   type AsioBridgeStatus,
 } from '../audio/asioBridgeClient';
 import { soundGenerator } from '../audio/backingTrackEngine';
+import { readInputMethod, type InputMethod as InputRoute } from '../audio/inputPreference';
 import {
   GuitarAmpRig,
   readSavedAmpSettings,
@@ -52,6 +54,7 @@ export interface UseAudioEngineOptions {
   config?: Partial<AudioEngineConfig>;
 }
 
+
 export type FrameListener = (frame: PitchFrame, tuningOffsetCents: number) => void;
 export type NoteEventListener = (event: NoteEvent) => void;
 export type RawAudioListener = (samples: Float32Array, sampleRate: number) => void;
@@ -69,6 +72,8 @@ export interface UseAudioEngineReturn extends AudioEngineState {
   activeChannelIndex: number;
   ampSettings: AmpSettings;
   asioStatus: AsioBridgeStatus;
+  inputRoute: InputRoute;
+  chooseRoute: (route: InputRoute) => void;
   detectionRef: React.MutableRefObject<DetectionSnapshot>;
   start: (overrideDeviceId?: string) => Promise<void>;
   stop: () => void;
@@ -201,6 +206,12 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
   const [ampSettings, setAmpSettingsState] = useState<AmpSettings>(() =>
     readSavedAmpSettings(),
   );
+  // Follow interface availability until the player selects a route or starts a capture.
+  const [preferredRoute, setRoute] = useState<InputRoute | null>(() =>
+    new URLSearchParams(location.search).has('legacy') ? null : readInputMethod(),
+  );
+  const routeRef = useRef(preferredRoute);
+  const interfaceInitialized = useRef(false);
   const [asioStatus, setAsioStatus] = useState<AsioBridgeStatus>(() =>
     asioBridgeClient.getStatus(),
   );
@@ -444,6 +455,9 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
   );
 
   const stop = useCallback(() => {
+    if (isListeningRef.current && routeRef.current !== 'mic' && asioBridgeClient.isAsioActive()) {
+      asioBridgeClient.sendAmpSettings({ ...ampSettingsRef.current, enabled: false });
+    }
     isListeningRef.current = false;
     startingPromiseRef.current = null;
 
@@ -515,6 +529,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
 
     if (audioContextRef.current) {
       try {
+        releaseOutput(audioContextRef.current);
         void audioContextRef.current.close();
       } catch {
         // ignore
@@ -538,9 +553,46 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     });
   }, []);
 
+  const chooseRoute = useCallback((route: InputRoute) => {
+    if (isListeningRef.current || startingPromiseRef.current) stop();
+    if (ampSettingsRef.current.enabled) {
+      ampSettingsRef.current = { ...ampSettingsRef.current, enabled: false };
+      setAmpSettingsState(ampSettingsRef.current);
+    }
+    if (route !== routeRef.current) interfaceInitialized.current = false;
+    routeRef.current = route;
+    setRoute(route);
+  }, [stop]);
+
   const start = useCallback(
     async (overrideDeviceId?: string) => {
-      if (asioBridgeClient.isAsioActive()) {
+      if (routeRef.current === 'interface' && !asioBridgeClient.isAsioActive()) {
+        await asioBridgeClient.probeAndConnect();
+        if (routeRef.current !== 'interface') return;
+        if (!asioBridgeClient.isAsioActive()) {
+          setState((s) => ({
+            ...s,
+            error: 'Start the desktop bridge and select an ASIO driver, or choose Open Mic.',
+          }));
+          return;
+        }
+      }
+
+      if (routeRef.current !== 'mic' && asioBridgeClient.isAsioActive()) {
+        routeRef.current = 'interface';
+        setRoute('interface');
+        // Only opt in during a deliberate connection. Discovery and open mics stay silent.
+        if (!interfaceInitialized.current && !new URLSearchParams(location.search).has('legacy')) {
+          interfaceInitialized.current = true;
+          asioBridgeClient.queryOutputs(-1);
+          const monitor = {
+            ...ampSettingsRef.current,
+            enabled: true,
+            volume: Math.min(ampSettingsRef.current.volume, 0.32),
+          };
+          ampSettingsRef.current = monitor;
+          setAmpSettingsState(monitor);
+        }
         isListeningRef.current = true;
         const st = asioBridgeClient.getStatus();
         setSampleRate(st.sampleRate);
@@ -559,6 +611,11 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
         return;
       }
 
+      // Keep a running browser capture on the selected device even if ASIO starts later.
+      if (routeRef.current === null && !new URLSearchParams(location.search).has('legacy')) {
+        routeRef.current = 'mic';
+        setRoute('mic');
+      }
       if (startingPromiseRef.current && typeof overrideDeviceId !== 'string') {
         return startingPromiseRef.current;
       }
@@ -572,6 +629,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
         try {
           const audioContext = new AudioContext();
           audioContextRef.current = audioContext;
+          void registerOutput(audioContext).catch(() => { /* Output falls back to system default. */ });
         const resumePromise =
           audioContext.state === 'suspended'
             ? audioContext.resume().catch(() => {})
@@ -834,12 +892,11 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
       setAmpSettingsState(next);
       writeSavedAmpSettings(next);
 
-      asioBridgeClient.sendAmpSettings({
-        ...next,
-        enabled: next.enabled && !inputGatedRef.current,
-      });
-
-      if (asioBridgeClient.isAsioActive()) {
+      if (routeRef.current !== 'mic' && asioBridgeClient.isAsioActive()) {
+        asioBridgeClient.sendAmpSettings({
+          ...next,
+          enabled: next.enabled && !inputGatedRef.current,
+        });
         return;
       }
 
@@ -904,11 +961,13 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
   const setInputGated = useCallback((gated: boolean) => {
     inputGatedRef.current = gated;
     setIsInputGatedState(gated);
-    asioBridgeClient.sendConfig({ inputGated: gated });
-    asioBridgeClient.sendAmpSettings({
-      ...ampSettingsRef.current,
-      enabled: ampSettingsRef.current.enabled && !gated,
-    });
+    if (routeRef.current !== 'mic') {
+      asioBridgeClient.sendConfig({ inputGated: gated });
+      asioBridgeClient.sendAmpSettings({
+        ...ampSettingsRef.current,
+        enabled: ampSettingsRef.current.enabled && !gated,
+      });
+    }
     ampRigRef.current?.applySettings({
       ...ampSettingsRef.current,
       enabled: ampSettingsRef.current.enabled && !gated,
@@ -973,7 +1032,12 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
         return st;
       });
 
-      if (st.asioConnected) {
+      // Discovering an interface should not silently enable assessment in Spectra.
+      if (routeRef.current === 'mic') return;
+      if (!st.asioConnected && isListeningRef.current && !audioContextRef.current) {
+        stop();
+      }
+      if (st.asioConnected && (isListeningRef.current || new URLSearchParams(location.search).has('legacy'))) {
         // Shut down browser WebAudio capture if it was open so ASIO owns the interface cleanly
         if (audioContextRef.current) {
           stop();
@@ -999,6 +1063,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     });
 
     const unsubTelemetry = asioBridgeClient.subscribeTelemetry((pkt) => {
+      if (!isListeningRef.current || routeRef.current === 'mic') return;
       setActiveChannelIndex((prev) => (prev === pkt.activeChannel ? prev : pkt.activeChannel));
       handlePipelineFrame(
         {
@@ -1041,6 +1106,8 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     activeChannelIndex,
     ampSettings,
     asioStatus,
+    inputRoute: preferredRoute ?? (asioStatus.asioConnected ? 'interface' : 'mic'),
+    chooseRoute,
     detectionRef,
     start,
     stop,

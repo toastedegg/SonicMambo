@@ -4,8 +4,8 @@
   "description": "Real-time browser pitch & onset guitar ear training, seeded practice courses, and jazz improvisation coach.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#1DB954",
+  "background_color": "#090a10",
+  "theme_color": "#090a10",
   "icons": [
     {
       "src": "/favicon.svg",

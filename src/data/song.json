@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "gou-niao-guan",
+  "title": "狗尿馆",
+  "category": "Blues",
+  "kind": "song",
+  "artist": "Omnipotent Youth Society",
+  "islands": [
+    {
+      "id": "exchange",
+      "drums": { "feel": "driving", "energy": 88, "fill": "none" },
+      "name": "Lead exchange",
+      "description": "Bend up half a step. Let the high run fall, then answer it lower on the neck.",
+      "scale": "E Dorian",
+      "parts": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "figure",
+      "drums": { "feel": "straight", "energy": 70, "fill": "none" },
+      "name": "Opening figure",
+      "description": "Cross the two strings evenly. Keep the little pull from A to B light.",
+      "scale": "E minor pentatonic",
+      "parts": [
+        3
+      ]
+    },
+    {
+      "id": "entrance",
+      "drums": { "feel": "driving", "energy": 98, "fill": "toms", "kick": "X..x..x.X.x...x." },
+      "name": "Band entrance",
+      "description": "Follow the bass into the downbeat. Give the long G and low E room to ring.",
+      "scale": "E minor pentatonic",
+      "parts": [
+        4
+      ]
+    },
+    {
+      "id": "pickup",
+      "drums": { "feel": "half-time", "energy": 84, "fill": "none" },
+      "name": "Lead pickup",
+      "description": "Climb through the open strings and settle on B.",
+      "scale": "E minor pentatonic",
+      "parts": [
+        1
+      ]
+    },
+    {
+      "id": "turn",
+      "drums": { "feel": "driving", "energy": 85, "fill": "snare" },
+      "name": "Turnaround",
+      "description": "Listen for C♯ as the bass changes. Lift the line from E back to G.",
+      "scale": "E Dorian",
+      "parts": [
+        6
+      ]
+    },
+    {
+      "id": "climb",
+      "drums": { "feel": "driving", "energy": 100, "fill": "snare", "kick": "X.x.x.x.X.x.x.x." },
+      "name": "Final climb",
+      "description": "Walk up one fret per beat with the band. Keep the pulse across the string change.",
+      "scale": "Chromatic · D to A",
+      "parts": [
+        5
+      ]
+    }
+  ]
+}

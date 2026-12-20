@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "call-answer",
+  "title": "Leave some space",
+  "category": "Blues",
+  "kind": "technique",
+  "artist": "Sonic Mambo",
+  "islands": [
+    {
+      "id": "exchange",
+      "name": "Question and answer",
+      "description": "Ask a question with a rising line. Let the last note hang, then answer it on low E.",
+      "scale": "E blues",
+      "parts": [
+        0,
+        1
+      ]
+    }
+  ]
+}

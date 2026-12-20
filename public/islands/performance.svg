@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 100" fill="none">
+  <title>Performance</title>
+  <defs>
+    <linearGradient id="base" x2=".9" y2=".65">
+      <stop stop-color="white"/><stop offset=".28" stop-color="#edbbff"/><stop offset=".78" stop-color="#6752a8"/><stop offset="1" stop-color="#272766"/>
+    </linearGradient>
+    <linearGradient id="foil" x2=".91" y2=".7">
+      <stop stop-color="#ffdfa8"/><stop offset=".27" stop-color="#ffffee"/><stop offset=".56" stop-color="#9affff"/><stop offset="1" stop-color="#ebafff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="62" cy="77" rx="48" ry="15" fill="url(#base)"/>
+  <ellipse cx="62" cy="72" rx="48" ry="15" fill="#252438" stroke="url(#foil)" stroke-width="2"/>
+  <ellipse cx="62" cy="71" rx="38" ry="9" fill="#0b0c20"/>
+  <g stroke="#fff6fe" stroke-linejoin="round">
+    <path fill="url(#foil)" d="M62 5 73 29 100 32 80 50 85 76 62 63 39 76 44 50 24 32 51 29Z"/>
+    <path fill="url(#base)" d="M62 5V42L73 29ZM100 32 62 42 80 50ZM85 76 62 42V63ZM39 76 62 42 44 50ZM24 32 62 42 51 29Z"/>
+  </g>
+  <path d="M92 4Q93 15 102 16Q93 17 92 27Q91 17 82 16Q91 15 92 4" fill="#ffe5ab"/>
+</svg>

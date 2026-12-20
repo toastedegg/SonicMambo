@@ -1,0 +1,332 @@
+.spectra .path-home {
+  --line: #dddfff24;
+  --mist: #bdbdce;
+  --shell: linear-gradient(118deg, #ffe9ea, #fff9e9 25%, #c7feff 62%, #d3c5ff 98%);
+  color: #faf9fc;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse 52% 70% at 71% 40%, #232039, transparent 74%), #090a10;
+  isolation: isolate;
+  overflow: hidden;
+}
+.path-home button,
+.spectra .back-path {
+  cursor: pointer;
+  min-height: 44px;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.path-home header,
+.path-home nav,
+.path-home .home-input,
+.home-play {
+  display: flex;
+  align-items: center;
+}
+.path-home header {
+  margin: 0 4.5vw;
+  justify-content: space-between;
+  height: clamp(72px, 9vw, 90px);
+  border-bottom: 1px solid var(--line);
+}
+.path-home nav {
+  gap: clamp(20px, 3vw, 50px);
+  font-size: 16px;
+  color: #d8d5e3;
+}
+.path-home nav button:hover {
+  color: white;
+}
+.path-home .home-input {
+  gap: 10px;
+  border: 1px solid #ffffff30;
+  border-radius: 99px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+.path-home .home-input i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #cec8df;
+}
+.path-home .home-input i.connected {
+  box-shadow: 0 0 8px #74e8c388;
+}
+.home-kicker {
+  font:
+    600 12px 'IBM Plex Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.085em;
+  color: #d5d4e7;
+}
+.home-art {
+  width: 100%;
+  position: relative;
+  height: clamp(205px, 40dvh, 470px);
+  max-height: 39vw;
+  pointer-events: none;
+}
+.spectra .home-art .field {
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  translate: none;
+}
+.spectra .home-art .pick-shell {
+  width: min(72cqh, 52cqw);
+}
+.spectra .home-art .grain {
+  inset: -30%;
+  mask-image: radial-gradient(ellipse, black 45%, transparent 72%);
+}
+.home-play {
+  position: relative;
+}
+.home-kicker {
+  color: #c8eafa;
+}
+.path-home .home-play {
+  gap: 28px;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.035em;
+  background: var(--shell);
+  color: #10111a;
+  border-radius: 99px;
+  min-height: 55px;
+  margin-top: clamp(20px, 3.7dvh, 44px);
+  padding: 0 30px;
+}
+.home-play:hover {
+  box-shadow: 0 0 28px #918cff38;
+}
+.spectra .back-path {
+  justify-self: start;
+}
+@media (max-width: 850px) {
+  .path-home nav {
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) {
+  .spectra .path-home {
+    background: radial-gradient(ellipse 85% 36% at 50% 24%, #212037, transparent), #090a10;
+  }
+  .path-home header {
+    margin: 0 5.5vw;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 0 10px;
+    gap: 3px;
+  }
+  .path-home .sm-brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .path-home nav {
+    display: contents;
+  }
+  .path-home nav button:not(.home-input) {
+    order: 2;
+    font-size: 15px;
+  }
+  .path-home nav .home-input {
+    padding: 0 13px;
+    gap: 8px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .home-art {
+    grid-area: 1/2;
+    max-height: none;
+    height: 128px;
+    width: 135%;
+    justify-self: center;
+  }
+  .spectra .home-art .pick-shell {
+    width: min(78cqw, 79cqh);
+  }
+  .home-kicker {
+    font-size: 10px;
+  }
+  .path-home .home-play {
+    grid-column: 1/-1;
+    min-height: 49px;
+    font-size: 16px;
+    margin-top: 18px;
+    gap: 16px;
+  }
+  .path-home header:after {
+    content: '';
+    width: 100%;
+    order: 1;
+  }
+  .path-home header {
+    padding-bottom: 0;
+  }
+}
+.path-home .lobby {
+  max-width: 1570px;
+  margin: auto;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 49% 51%;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100dvh - clamp(72px, 9vw, 90px));
+  padding: 0 6.5vw clamp(22px, 5dvh, 76px);
+}
+.lobby-intro {
+  position: relative;
+  z-index: 1;
+  padding: 10vh 0;
+}
+.lobby h1 {
+  font:
+    italic 525 clamp(64px, min(8.7vw, 15vh), 154px)/1.05 'Fraunces',
+    Georgia,
+    serif;
+  font-variation-settings: 'opsz' 96;
+  letter-spacing: -0.065em;
+  word-spacing: 0.06em;
+  margin: 19px 0 24px;
+  white-space: nowrap;
+}
+.lobby h1 em {
+  font-style: inherit;
+  color: #cbe8ff;
+}
+@media (forced-colors: none) {
+  .lobby h1 em {
+    background: var(--shell);
+    background-clip: text;
+    color: transparent;
+    padding-inline: 0.1em;
+    margin-inline: -0.1em;
+  }
+}
+.lobby p {
+  color: #c6c4d1;
+  font-size: clamp(18px, 1.6vw, 25px);
+  letter-spacing: -0.025em;
+  max-width: 31ch;
+  text-wrap: balance;
+  line-height: 1.48;
+}
+.lobby .home-art {
+  width: 114%;
+  height: min(64dvh, 55vw);
+  max-height: 660px;
+  justify-self: center;
+}
+.spectra .lobby .pick-shell {
+  width: min(54cqw, 65cqh);
+}
+.instruments {
+  border-top: 1px solid var(--line);
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-top: clamp(20px, 4vh, 56px);
+  position: relative;
+}
+.instruments button {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.7vw, 28px);
+  text-align: left;
+  font-size: clamp(18px, 1.6vw, 25px);
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 8px 1vw 8px 0;
+}
+.instruments button + button {
+  border-left: 1px solid var(--line);
+  padding-left: 3.5vw;
+}
+.instruments button:hover {
+  color: #bcf3ff;
+}
+.instruments small {
+  display: block;
+  font-weight: 450;
+  font-size: clamp(13px, 1.12vw, 17px);
+  color: var(--mist);
+  letter-spacing: -0.018em;
+  margin-top: 5px;
+}
+.instruments svg {
+  width: clamp(23px, 2.4vw, 38px);
+  stroke: #d2d5ff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  fill: none;
+  flex: none;
+}
+@media (max-width: 680px) {
+  .path-home nav button:not(.home-input) {
+    margin-right: 15px;
+  }
+  .path-home nav button:nth-child(3) {
+    margin-right: auto;
+  }
+  .path-home .lobby {
+    grid-template-columns: 100%;
+    padding: 0 6.3vw 24px;
+    min-height: 0;
+  }
+  .lobby .home-art {
+    grid-area: 1/1;
+    height: clamp(170px, 30dvh, 310px);
+    max-height: 63vw;
+    width: 120%;
+  }
+  .lobby-intro {
+    text-align: center;
+    padding: 0 0 31px;
+  }
+  .lobby .home-kicker {
+    display: none;
+  }
+  .lobby h1 {
+    font-size: 15.5vw;
+    margin: 0 0 13px;
+  }
+  .lobby p {
+    margin: auto;
+    font-size: 16px;
+  }
+  .lobby .home-play {
+    width: 100%;
+  }
+  .instruments {
+    grid-template-columns: 1fr;
+    padding-top: 10px;
+  }
+  .instruments button,
+  .instruments button + button {
+    border: 0;
+    padding: 12px 4px;
+    gap: 21px;
+    font-size: 18px;
+  }
+  .instruments small {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 339px) {
+  .path-home .sm-brand {
+    font-size: 17px;
+  }
+  .path-home nav .home-input {
+    font-size: 12px;
+    gap: 6px;
+    padding: 0 9px;
+  }
+}

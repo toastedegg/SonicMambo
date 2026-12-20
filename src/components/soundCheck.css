@@ -1,0 +1,390 @@
+.sound-check,
+.sound-check .pluck {
+  display: grid;
+  gap: 10px;
+}
+.sound-check .pluck {
+  font-size: 15px;
+  padding: 10px 0;
+}
+.sound-check .pluck[data-ready='true'] {
+  color: #9eecd8;
+}
+.sound-check meter {
+  width: 100%;
+  height: 12px;
+  background: transparent;
+  accent-color: #a0eddf;
+}
+.sound-check meter::-webkit-meter-bar {
+  background: #242837;
+  border: 0;
+}
+.sound-check meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, #9cf0d9, #bae7ff, #dbb9ff);
+}
+.sound-check button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.output-choices summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 9px 0;
+  color: #c6ddff;
+}
+.check-options .amp-monitor .output-choices {
+  grid-column: 1/-1;
+}
+.check-options .amp-monitor .output-choices label {
+  display: grid;
+  gap: 5px;
+}
+@media (max-height: 740px) {
+  .check-options .route-picker p {
+    font-size: 13px;
+  }
+  .sound-check .pluck {
+    padding: 0;
+  }
+}
+.spectra .sp-options.check-options {
+  gap: 10px;
+}
+.check-options .route-picker {
+  margin: 0;
+  gap: 8px;
+}
+.check-options .amp-monitor {
+  padding-block: 6px;
+  gap: 5px;
+}
+
+.spectra .stage-tools,
+.spectra .input-pulse {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-self: end;
+}
+.spectra .stage-tools {
+  gap: clamp(12px, 2vw, 28px);
+}
+.spectra .input-pulse.compact {
+  font-size: 13px;
+  color: #d3d7e3;
+  min-height: 40px;
+  gap: 7px;
+}
+.spectra .input-pulse.compact i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #88879d;
+}
+.spectra .input-pulse.compact i.connected {
+  background: #88f8cd;
+}
+.signal-level {
+  width: 34px;
+  height: 6px;
+  display: block;
+  background: #ffffff26;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.signal-level > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #78f7ce, #b4d5ff, #e7abff);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 65ms linear;
+}
+.signal-reminder {
+  position: fixed;
+  z-index: 8;
+  bottom: 22px;
+  right: 18px;
+  display: grid;
+  gap: 10px;
+  padding: 18px 22px;
+  grid-template-columns: auto auto;
+  border-radius: 18px;
+  background: #171b2d;
+  border: 1px solid #656880;
+  color: #f6f6ff;
+  box-shadow: 0 14px 46px #050617b3;
+}
+.signal-reminder :is(strong, span) {
+  grid-column: 1/-1;
+}
+.spectra .signal-reminder button {
+  padding: 9px;
+  background: #333c55;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.gesture-help {
+  font-size: 12px;
+  color: #bdc8df;
+  letter-spacing: 0.01em;
+}
+@media (max-width: 830px) {
+  .spectra .input-pulse.compact .input-name {
+    display: none;
+  }
+  .spectra .input-pulse.compact i:not(.connected)::after {
+    content: 'Input';
+    position: relative;
+    left: 11px;
+    top: -5px;
+  }
+  .spectra .input-pulse.compact i:not(.connected) {
+    margin-right: 39px;
+  }
+}
+@media (max-width: 480px) {
+  .spectra .signal-level {
+    width: 24px;
+  }
+  .spectra .stage-tools {
+    gap: 8px;
+  }
+  .spectra .input-pulse {
+    gap: 5px;
+  }
+}
+
+.spectra .input-pulse.compact i.connected {
+  box-shadow: 0 0 9px #88f8cd80;
+}
+@media (max-width: 355px) {
+  .spectra .stage-tools .scorekey .s-ico {
+    display: none;
+  }
+  .spectra .sm-head .sm-brand {
+    font-size: 17px;
+  }
+  .spectra .stage-tools .input-pulse.compact i:not(.connected) {
+    margin-right: 34px;
+  }
+}
+
+/* Course entry and in-lesson tools occupy the viewport, even around a short prompt. */
+.spectra .sp-dialog.course-screen {
+  width: 100%;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 36%, #22223b, #0a0b13 68%);
+}
+.course-screen[open] {
+  display: flex;
+}
+.course-screen .sp-content {
+  width: min(100%, 550px);
+  margin: auto;
+}
+.course-screen.expanded .sp-content {
+  width: min(100%, 1100px);
+}
+.course-screen:not(.entry-check) .sp-cap {
+  background: #121320;
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+.entry-check .sp-content {
+  width: min(100%, 514px);
+  padding: max(env(safe-area-inset-top), 18px) clamp(20px, 5vw, 32px) max(env(safe-area-inset-bottom), 32px);
+}
+.entry-check .sp-cap {
+  position: static;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.entry-check .sp-cap button {
+  margin-right: -12px;
+  font-size: 26px;
+}
+.entry-check .home-kicker {
+  color: #b4d5ea;
+  overflow-wrap: anywhere;
+}
+.check-progress {
+  display: flex;
+  gap: 6px;
+}
+.check-progress i {
+  height: 4px;
+  flex: 1;
+  background: #ffffff21;
+  border-radius: 5px;
+}
+.check-progress i[data-active='true'] {
+  background: linear-gradient(95deg, #f3c9e9, #c2faff 55%, #cabfff);
+}
+.entry-check .sound-check {
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sound-check h2 {
+  font-size: clamp(28px, 6vw, 37px);
+  line-height: 1.09;
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  margin: 34px 0 24px;
+  outline: none;
+  color: #fffaff;
+}
+.sound-check p {
+  color: #cecbdd;
+  font-size: 16px;
+  line-height: 1.45;
+  margin: -9px 0 19px;
+}
+.input-cards {
+  display: grid;
+  gap: 12px;
+}
+.input-cards label {
+  padding: 18px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 17px;
+  align-items: center;
+  cursor: pointer;
+  border: 1px solid #b5b4e341;
+  background: #9ba5de0a;
+  border-radius: 18px;
+  color: #f4f2fa;
+  font-size: 19px;
+  font-weight: 600;
+}
+.input-cards label:hover {
+  border-color: #b4cbf497;
+}
+.input-cards label:has(:checked) {
+  border-color: #a5e7f2;
+  background: linear-gradient(100deg, #68e9ee1c, #c2aff811);
+}
+.input-cards label:focus-within {
+  outline: 2px solid #dbdeff;
+  outline-offset: 3px;
+}
+.input-cards svg {
+  width: 30px;
+  height: 30px;
+  color: #baeafc;
+}
+.input-cards label:nth-child(2) svg {
+  color: #d4baf9;
+}
+.input-cards input {
+  grid-area: 1 / 3;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #777994;
+  border-radius: 50%;
+  cursor: pointer;
+  outline: none;
+}
+.input-cards input:checked {
+  box-shadow: inset 0 0 0 4px #233344;
+  background: #aff6ed;
+  border-color: #aff6ed;
+}
+.input-cards small,
+.sound-check .device-route small,
+.check-issue {
+  display: block;
+  margin-top: 4px;
+  color: #bcbad1;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+.check-issue {
+  display: grid;
+  margin-top: 16px;
+  gap: 6px;
+}
+.check-issue a,
+.check-issue button {
+  color: #b7f3ff;
+}
+.sound-check button {
+  min-height: 47px;
+  color: #d2cee4;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 560;
+}
+.sound-check .check-actions {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid #e7e0ff26;
+}
+.sound-check .sp-primary {
+  flex: 1;
+  min-height: 52px;
+  color: #10121f;
+  font-weight: 720;
+  border-radius: 99px;
+  background: linear-gradient(115deg, #ffebd8, #bffbff 50%, #e4c6ff);
+}
+.sound-check button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+.sound-check .device-route select {
+  min-height: 52px;
+  background-color: #1d1e30;
+  border-color: #757a9d;
+  border-radius: 14px;
+  font: inherit;
+  padding: 0 14px;
+}
+.sound-check .pluck {
+  margin-top: 10px;
+  text-align: center;
+}
+.sound-check .gesture-help {
+  text-align: center;
+  margin-top: 15px;
+  color: #c4bdd9;
+}
+@media (max-width: 520px) {
+  .entry-check .home-kicker {
+    font-size: 11px;
+  }
+  .input-cards label {
+    gap: 12px;
+    padding: 15px;
+    font-size: 18px;
+  }
+  .input-cards small {
+    font-size: 13px;
+  }
+  .sound-check .check-actions {
+    gap: 14px;
+  }
+  .sound-check button {
+    font-size: 15px;
+  }
+}
+@media (forced-colors: active) {
+  .input-cards input {
+    appearance: auto;
+  }
+}

@@ -6,9 +6,29 @@ internal static class Program
 {
     private const int DefaultPort = 17420;
 
+    internal static int? MirrorDevice { get; private set; }
+
     public static async Task<int> Main(string[] args)
     {
+        if (args.Contains("--list-outputs", StringComparer.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("-1  Windows default output");
+            var devices = MonitorMirror.Devices();
+            for (int i = 0; i < devices.Length; i++) Console.WriteLine($"{i}   {devices[i]}");
+            return 0;
+        }
         bool checkOnly = args.Contains("--check", StringComparer.OrdinalIgnoreCase);
+        int mirrorIndex = Array.IndexOf(args, "--mirror-output");
+        if (!checkOnly && mirrorIndex >= 0)
+        {
+            if (mirrorIndex + 1 >= args.Length || !int.TryParse(args[mirrorIndex + 1], out int device) ||
+                device < -1 || device >= MonitorMirror.Devices().Length)
+            {
+                Console.Error.WriteLine("Use --list-outputs to choose a device, then --mirror-output <number>.");
+                return 2;
+            }
+            MirrorDevice = device;
+        }
 
         Console.Title = "SonicMambo Native ASIO Bridge";
         Console.WriteLine("==========================================================");
@@ -76,6 +96,10 @@ internal static class Program
         var dryChunk = new float[2048];
         var packetFloats = new float[9];
         var packetBytes = new byte[36];
+        // The ordinary telemetry header stays intact. Only an opted-in local client
+        // receives the decimated window, at most once per ~30 Hz display refresh.
+        var scopePacket = new byte[sizeof(float) * (10 + 256)];
+        double lastScopeMs = -100;
         double lastSentMs = -100;
         float lastSentMidi = -999;
 
@@ -115,7 +139,16 @@ internal static class Program
                                 packetFloats[8] = audioCore.ActiveInputChannel;
 
                                 MemoryMarshal.AsBytes(packetFloats.AsSpan()).CopyTo(packetBytes);
-                                await server.BroadcastBinaryTelemetryAsync(packetBytes);
+                                if (server.HasScopeSubscribers &&
+                                    (latest.TimeMs < lastScopeMs || latest.TimeMs - lastScopeMs >= 32))
+                                {
+                                    packetBytes.CopyTo(scopePacket, 0);
+                                    float rate = pitchEngine.CopyScope(MemoryMarshal.Cast<byte, float>(scopePacket.AsSpan(40)), asio.SampleRate);
+                                    BitConverter.TryWriteBytes(scopePacket.AsSpan(36), rate);
+                                    lastScopeMs = latest.TimeMs;
+                                    await server.BroadcastBinaryTelemetryAsync(packetBytes, scopePacket);
+                                }
+                                else await server.BroadcastBinaryTelemetryAsync(packetBytes);
                             }
                         }
                         continue;

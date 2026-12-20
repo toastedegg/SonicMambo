@@ -1,3 +1,4 @@
+import { InputRoute } from './InputRoute';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AMP_PRESETS, type AmpPresetId } from '../audio/guitarAmpRig';
 import {
@@ -144,7 +145,7 @@ export function Setup({ onReachedScrollEnd }: SetupProps) {
         </p>
       </header>
 
-      {/* Native Local ASIO Ultra-Low-Latency Bridge Panel */}
+      <InputRoute settings />
       <section
         className={`rounded-2xl border p-5 mb-8 space-y-4 ${
           asioStatus.asioConnected
@@ -164,14 +165,14 @@ export function Setup({ onReachedScrollEnd }: SetupProps) {
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded-full bg-white/8 text-sp-text-muted text-[11px] font-semibold">
-                  Not Connected (Using Browser WebAudio)
+                  Interface offline
                 </span>
               )}
             </div>
             <p className="text-xs text-sp-text-sub mt-1 max-w-2xl">
               {asioStatus.asioConnected
-                ? `Hardware DMA active at ${asioStatus.sampleRate} Hz (${asioStatus.bufferSize} samples). Guitar Amp, Drums, and Pitch Tracking are running natively with BIAS-FX-grade latency.`
-                : 'For ~5–8 ms hardware ASIO guitar amp monitoring on Windows, start the local companion in a terminal with "npm run bridge" — Chrome connects automatically.'}
+                ? `Interface ready at ${asioStatus.sampleRate} Hz (${asioStatus.bufferSize} samples). The sampled band uses browser audio.`
+                : 'For native input, choose Audio Interface above and run the desktop bridge.'}
             </p>
             {asioStatus.error && (
               <p className="text-xs text-amber-300 mt-1">{asioStatus.error}</p>

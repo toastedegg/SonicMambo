@@ -1,0 +1,374 @@
+.spectra .path-home:has(.archipelago) {
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 54% 84% at 70% 36%, #22233b 0%, transparent 78%) fixed,
+    #090a10;
+}
+.archipelago {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(420px, 5fr);
+  align-items: start;
+  gap: 6%;
+  max-width: 1170px;
+  width: 87%;
+  margin: 0 auto;
+  padding: clamp(35px, 6vh, 86px) 0 90px;
+}
+.song-summary {
+  position: sticky;
+  top: clamp(35px, 16vh, 180px);
+}
+.archipelago .home-kicker {
+  color: #c9c4ec;
+  font-size: 12px;
+}
+.song-summary h1 {
+  line-height: 1.08;
+  margin: 16px 0 8px;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+  font-size: clamp(35px, 4.5vw, 64px);
+  background: var(--shell);
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
+.archipelago p {
+  font-size: 16px;
+  color: #bdbcca;
+  line-height: 1.48;
+  max-width: 42ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.song-summary p {
+  letter-spacing: 0.04em;
+}
+.route-progress,
+.trail-progress {
+  display: flex;
+  gap: 4px;
+  width: min(94%, 385px);
+  margin-top: 22px;
+}
+.route-progress span {
+  display: flex;
+  overflow: hidden;
+  gap: 2px;
+  flex: 1;
+  border-radius: 4px;
+}
+.route-progress b,
+.trail-progress i {
+  flex: 1;
+  height: 6px;
+  border-radius: 4px;
+  background: #8987b44a;
+}
+.route-progress b.done {
+  background: var(--shell);
+}
+.exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  font-size: 13px;
+  color: #b8b8cf;
+}
+.exports button:hover {
+  color: white;
+}
+.course-files {
+  margin-top: 24px;
+  font-size: 14px;
+  color: #b8b8cf;
+}
+.course-files summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.archipelago .path-next,
+.archipelago .course-clear {
+  margin-top: 36px;
+  display: grid;
+  gap: 8px;
+  font-size: 21px;
+  font-weight: 600;
+  text-align: left;
+  color: #f7f8ff;
+  overflow-wrap: anywhere;
+}
+.path-next b,
+.path-next .home-kicker {
+  color: #a2f2ff;
+}
+.path-next b {
+  margin-left: 4px;
+}
+.archipelago p.phrase-tip {
+  font-size: 15px;
+  letter-spacing: 0;
+  margin-top: 9px;
+}
+.phrase-path .phrase-tip {
+  display: none;
+}
+.phrase-path {
+  --disc: clamp(93px, 8.2vw, 116px);
+  --indent: 8%;
+  --bend: 11%;
+}
+.phrase-path + .phrase-path {
+  margin-top: 38px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+}
+.phrase-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.phrase-heading img {
+  width: 72px;
+}
+.phrase-heading h2 {
+  margin: 5px 0 0;
+  color: #fcf9fe;
+  font-size: clamp(26px, 2.1vw, 34px);
+  font-weight: 620;
+  letter-spacing: -0.047em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.phrase-path ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  isolation: isolate;
+}
+.phrase-path li {
+  position: relative;
+  padding-left: var(--indent);
+}
+.phrase-path li:nth-child(2) {
+  padding-left: calc(var(--indent) + var(--bend));
+}
+.phrase-path li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--indent) + var(--disc) / 2);
+  width: var(--bend);
+  height: 100%;
+  top: 50%;
+  background: url('/islands/trail.svg') center / 100% 100% no-repeat;
+}
+.phrase-path li:nth-child(2)::after {
+  transform: scaleX(-1);
+}
+.phrase-path button {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.3vw, 23px);
+  width: 100%;
+  padding: 9px 0;
+  text-align: left;
+  border-radius: 18px;
+  scroll-margin-block: 24dvh;
+}
+.phrase-path button:focus-visible {
+  outline: 2px solid #a8f0fa;
+  outline-offset: 3px;
+}
+.phrase-path button:disabled {
+  cursor: default;
+}
+.land {
+  display: block;
+  position: relative;
+  flex: none;
+  width: var(--disc);
+  transition: transform 0.22s ease;
+  filter: drop-shadow(0 9px 7px #010008a8);
+}
+.land img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 124 / 100;
+}
+.land b {
+  position: absolute;
+  bottom: 7%;
+  right: 6%;
+  border: 2px solid #202131;
+  border-radius: 50%;
+  line-height: 1.4;
+  width: 25px;
+  text-align: center;
+  background: #a3eedc;
+  color: #101115;
+  font-size: 15px;
+}
+[data-rank='diamond'] .land b {
+  background: var(--shell);
+}
+[data-rank='locked'] .land {
+  filter: saturate(0.48) brightness(0.74);
+}
+.phrase-path button[aria-current] .land,
+.phrase-path button:enabled:hover .land {
+  transform: translateY(-3px) scale(1.07);
+  filter: drop-shadow(0 0 16px #8be0ff4f);
+}
+.phrase-path button[aria-current] .land::before {
+  content: '';
+  position: absolute;
+  inset: 57% 2% 2%;
+  border-radius: 50%;
+  border: 1px solid #a3ddeeb5;
+  box-shadow:
+    0 0 23px #81d3ff4a,
+    inset 0 0 11px #d9caff50;
+}
+.island-name {
+  color: #faf9ff;
+  font-size: clamp(19px, 1.5vw, 24px);
+  font-weight: 610;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.island-name small {
+  display: block;
+  font:
+    480 14px/1.3 'DM Sans',
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: #b7b4d0;
+  margin-top: 4px;
+}
+[data-rank='locked'] .island-name {
+  color: #c7c6d8;
+}
+[data-rank='diamond'] .island-name small,
+[aria-current] .island-name small {
+  color: #a3f1ff;
+}
+.path-lock,
+.path-action {
+  margin-left: auto;
+  flex: none;
+}
+.path-lock {
+  width: 15px;
+  margin-right: 16px;
+  color: #9796ae;
+}
+.path-action {
+  padding: 11px 17px;
+  border-radius: 24px;
+  font:
+    680 15px 'DM Sans',
+    sans-serif;
+  background: var(--shell);
+  color: #0a1023;
+}
+.trail-progress {
+  width: 76px;
+  margin-top: 8px;
+  gap: 3px;
+}
+.trail-progress i {
+  height: 4px;
+}
+.trail-progress i.done {
+  background: #8befed;
+}
+@media (max-width: 840px) {
+  .archipelago {
+    display: block;
+    width: 89%;
+    padding: 22px 0 48px;
+    max-width: 530px;
+  }
+  .song-summary {
+    position: static;
+    padding-bottom: 21px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .song-summary h1 {
+    font-size: 32px;
+    display: inline-block;
+    margin: 9px 12px 4px 0;
+  }
+  .song-summary p {
+    display: inline-block;
+    font-size: 14px;
+  }
+  .route-progress {
+    margin-top: 12px;
+    width: 100%;
+    max-width: none;
+  }
+  .archipelago .path-next,
+  .song-summary .phrase-tip {
+    display: none;
+  }
+  .phrase-path p.phrase-tip {
+    display: block;
+    font-size: 14px;
+    margin: 0 0 12px;
+  }
+  .course-files {
+    margin-top: 13px;
+  }
+  .phrase-path {
+    --disc: clamp(64px, 21vw, 90px);
+    --indent: 0%;
+    --bend: 10%;
+  }
+  .phrase-path + .phrase-path {
+    margin-top: 22px;
+    padding-top: 20px;
+  }
+  .phrase-heading {
+    margin-bottom: 8px;
+  }
+  .phrase-heading img {
+    width: 56px;
+  }
+  .archipelago .home-kicker {
+    font-size: 10px;
+  }
+  .phrase-path button {
+    gap: 10px;
+    padding-block: 11px;
+  }
+  .island-name {
+    font-size: 18px;
+  }
+  .island-name small {
+    font-size: 13px;
+  }
+  .path-action {
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .path-action {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .path-action b {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .land {
+    transition: none;
+  }
+}

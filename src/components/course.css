@@ -1,0 +1,97 @@
+.spectra .sp-dialog.roadmap {
+  color: #faf7f2;
+  background: radial-gradient(ellipse at 78% 25%, #22223f 0, #141522 38%, #101118 68%);
+  border-color: #e1d9ff30;
+  --line: #dad5ff21;
+  --dim: #b1adbf;
+}
+.roadmap .sp-content {
+  position: relative;
+}
+.roadmap .sp-cap {
+  padding: 14px 22px 14px 33px;
+  background: transparent;
+  position: static;
+  z-index: auto;
+  border-color: var(--line);
+}
+.roadmap .sp-cap h2 {
+  font-weight: 620;
+}
+.roadmap button {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  letter-spacing: inherit;
+  background: transparent;
+  border: 0;
+}
+.roadmap .sp-cap button {
+  font-size: 28px;
+}
+.roadmap .sp-cap h2 {
+  font-size: clamp(18px, 4vw, 24px);
+  letter-spacing: -0.035em;
+}
+.practice-list {
+  padding: 0 26px 24px;
+}
+.practice-list p {
+  color: #b7b6ca;
+  margin: 16px 0 12px;
+  font-size: 15px;
+}
+.practice-list button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 54px 1fr 22px;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 10px;
+  border-radius: 15px;
+  transition: background 0.16s ease;
+}
+.practice-list button:hover,
+.practice-list button:focus-visible {
+  background: #c4cbff15;
+}
+.practice-list img {
+  width: 54px;
+  height: 49px;
+  object-fit: contain;
+}
+.practice-list span {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.practice-list small {
+  display: block;
+  font-size: 13px;
+  color: #b7b6ca;
+  font-weight: 430;
+  letter-spacing: 0;
+}
+.practice-list svg {
+  color: #c6e3ff;
+}
+@media (max-width: 540px) {
+  .practice-list {
+    padding-inline: 14px;
+  }
+  .practice-list button {
+    gap: 9px;
+  }
+  .practice-list span {
+    font-size: 16px;
+  }
+  .roadmap .sp-cap {
+    padding: 10px 12px 10px 22px;
+  }
+  .roadmap .sp-cap h2 {
+    font-size: 21px;
+  }
+}

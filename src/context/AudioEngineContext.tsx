@@ -29,6 +29,8 @@ export interface AudioEngineControl {
   activeChannelIndex: number;
   ampSettings: AmpSettings;
   asioStatus: AsioBridgeStatus;
+  inputRoute: UseAudioEngineReturn['inputRoute'];
+  chooseRoute: UseAudioEngineReturn['chooseRoute'];
   error: string | null;
   detectionRef: React.MutableRefObject<DetectionSnapshot>;
   start: (overrideDeviceId?: string) => Promise<void>;
@@ -45,6 +47,8 @@ export interface AudioEngineControl {
   resetNoiseCalibration: () => void;
   setInputGated: (gated: boolean) => void;
   resetDsp: () => void;
+  subscribeRawAudio: UseAudioEngineReturn['subscribeRawAudio'];
+  setRawCaptureEnabled: UseAudioEngineReturn['setRawCaptureEnabled'];
   subscribeFrames: (listener: FrameListener) => () => void;
   subscribeNoteEvents: (listener: NoteEventListener) => () => void;
 }
@@ -69,6 +73,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       activeChannelIndex: engine.activeChannelIndex,
       ampSettings: engine.ampSettings,
       asioStatus: engine.asioStatus,
+      inputRoute: engine.inputRoute,
+      chooseRoute: engine.chooseRoute,
       error: engine.error,
       detectionRef: engine.detectionRef,
       start: engine.start,
@@ -86,6 +92,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       setInputGated: engine.setInputGated,
       resetDsp: engine.resetDsp,
       subscribeFrames: engine.subscribeFrames,
+      subscribeRawAudio: engine.subscribeRawAudio,
+      setRawCaptureEnabled: engine.setRawCaptureEnabled,
       subscribeNoteEvents: engine.subscribeNoteEvents,
     }),
     [
@@ -101,6 +109,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       engine.activeChannelIndex,
       engine.ampSettings,
       engine.asioStatus,
+      engine.inputRoute,
+      engine.chooseRoute,
       engine.error,
       engine.detectionRef,
       engine.start,
@@ -118,6 +128,8 @@ export function AudioEngineProvider({ children }: { children: ReactNode }) {
       engine.setInputGated,
       engine.resetDsp,
       engine.subscribeFrames,
+      engine.subscribeRawAudio,
+      engine.setRawCaptureEnabled,
       engine.subscribeNoteEvents,
     ],
   );

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 100" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <title>Lead pickup</title>
+  <defs>
+    <linearGradient id="enamel" x2=".9" y2=".65">
+      <stop stop-color="white"/>
+      <stop offset=".29" stop-color="#7ef6d0"/>
+      <stop offset=".8" stop-color="#7461b1"/>
+      <stop offset="1" stop-color="#282d68"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2="1" y2=".5">
+      <stop stop-color="#ffe0a8"/>
+      <stop offset=".35" stop-color="#ffffea"/>
+      <stop offset=".58" stop-color="#9afcff"/>
+      <stop offset="1" stop-color="#e5afff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="62" cy="73" rx="48" ry="14" fill="url(#enamel)"/>
+  <ellipse cx="62" cy="69" rx="48" ry="14" fill="#252438" stroke="url(#pearl)" stroke-width="2"/>
+  <ellipse cx="62" cy="68" rx="38" ry="8" fill="#0b0c20"/>
+  <g transform="rotate(-11 62 39)">
+    <path d="M36 54V21L88 12V48" stroke="#262344" stroke-width="11"/>
+    <path d="M36 54V21L88 12V48M36 29L88 20" stroke="url(#pearl)" stroke-width="7"/>
+    <ellipse transform="rotate(-15 26 56)" cx="26" cy="56" rx="14" ry="10" fill="url(#enamel)" stroke="white"/>
+    <ellipse transform="rotate(-15 78 50)" cx="78" cy="50" rx="14" ry="10" fill="url(#enamel)" stroke="white"/>
+    <path d="m57 37 3 8 8 3-8 2-3 9-3-9-7-2 7-3Z" fill="#fff1ba"/>
+  </g>
+</svg>

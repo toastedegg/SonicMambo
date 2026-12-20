@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 100" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <title>Lead exchange</title>
+  <defs>
+    <linearGradient id="enamel" x2=".9" y2=".65">
+      <stop stop-color="white"/>
+      <stop offset=".29" stop-color="#89efff"/>
+      <stop offset=".8" stop-color="#7461b1"/>
+      <stop offset="1" stop-color="#282d68"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2="1" y2=".5">
+      <stop stop-color="#ffe0a8"/>
+      <stop offset=".35" stop-color="#ffffea"/>
+      <stop offset=".58" stop-color="#9afcff"/>
+      <stop offset="1" stop-color="#e5afff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="62" cy="73" rx="48" ry="14" fill="url(#enamel)"/>
+  <ellipse cx="62" cy="69" rx="48" ry="14" fill="#252438" stroke="url(#pearl)" stroke-width="2"/>
+  <ellipse cx="62" cy="68" rx="38" ry="8" fill="#0b0c20"/>
+  <g transform="rotate(-22 48 35)">
+    <path fill="url(#enamel)" stroke="#fbfafe" d="M25 18C36 8 64 9 69 19C73 32 56 63 47 63S15 30 25 18Z"/>
+    <path d="M35 33h20l-6-6m6 6-6 6" stroke="#23204a" stroke-width="4"/>
+  </g>
+  <g transform="translate(62 24) rotate(21 22 20)">
+    <path transform="translate(0 3)" fill="#383366" d="M1 7C9-1 36-2 41 7S29 47 22 47  -4 17 1 7Z"/>
+    <path fill="url(#pearl)" stroke="#fffdf4" d="M1 7C9-1 36-2 41 7S29 47 22 47S-4 17 1 7Z"/>
+    <path d="M31 18H12l6-6m-6 6 6 6" stroke="#383050" stroke-width="4"/>
+  </g>
+</svg>
