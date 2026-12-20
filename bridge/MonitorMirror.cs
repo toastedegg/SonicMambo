@@ -11,7 +11,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
     private const ushort WAVE_FORMAT_PCM = 1;
     private const uint WHDR_DONE = 0x00000001;
     private const int MaxNameLength = 32;
-    private const int BufferCount = 3;
+    private const int BufferCount = 4;
     private const int Channels = 2;
     private const int BytesPerSample = sizeof(short);
     private const int BlockAlign = Channels * BytesPerSample;
@@ -85,13 +85,9 @@ internal sealed unsafe class MonitorMirror : IDisposable
     private static extern uint waveOutClose(IntPtr hwo);
 
     private readonly int _chunkFrames;
-    private readonly int _ringFrames;
-    private readonly int _ringMask;
-    private readonly int _maxBacklogFrames;
-    private readonly int _targetKeepFrames;
+    private readonly MonitorBuffer _audio;
     private readonly bool[] _prepared = new bool[BufferCount];
 
-    private short* _ring;
     private short* _pcmBuffers;
     private WAVEHDR* _headers;
     private IntPtr _hWaveOut;
@@ -99,8 +95,6 @@ internal sealed unsafe class MonitorMirror : IDisposable
     private bool _eventRefAdded;
     private Thread? _worker;
 
-    private long _readFrame;
-    private long _writeFrame;
     private volatile bool _stop;
     private int _disposed;
 
@@ -127,7 +121,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
         return names;
     }
 
-    public MonitorMirror(int deviceId, int sampleRate)
+    public MonitorMirror(int deviceId, int sampleRate, int asioBlock)
     {
         if (deviceId < -1)
             throw new ArgumentOutOfRangeException(nameof(deviceId), deviceId, "Device id must be -1 (default) or a valid device index.");
@@ -138,16 +132,13 @@ internal sealed unsafe class MonitorMirror : IDisposable
         if (deviceId >= 0 && (uint)deviceId >= numDevs)
             throw new ArgumentOutOfRangeException(nameof(deviceId), deviceId, $"Device id {deviceId} is out of range (0..{(int)numDevs - 1}).");
 
-        _chunkFrames = Math.Clamp(sampleRate / 200, 128, 1024);
-        _ringFrames = NextPowerOfTwo(_chunkFrames * 8);
-        _ringMask = _ringFrames - 1;
-        _maxBacklogFrames = _chunkFrames * 3;
-        _targetKeepFrames = _chunkFrames;
+        // waveOut commonly reports multiple completed blocks in one event.
+        _chunkFrames = Math.Clamp(sampleRate / 150, 128, 1280);
+        _audio = new MonitorBuffer(_chunkFrames, asioBlock);
 
         try
         {
             uint chunkBytes = (uint)(_chunkFrames * BlockAlign);
-            _ring = (short*)NativeMemory.AllocZeroed((nuint)(_ringFrames * Channels), BytesPerSample);
             _pcmBuffers = (short*)NativeMemory.AllocZeroed((nuint)(BufferCount * _chunkFrames * Channels), BytesPerSample);
             _headers = (WAVEHDR*)NativeMemory.AllocZeroed(BufferCount, (nuint)sizeof(WAVEHDR));
 
@@ -197,6 +188,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
             _worker = new Thread(WorkerLoop)
             {
                 IsBackground = true,
+                Priority = ThreadPriority.AboveNormal,
                 Name = "SonicMambo-MonitorMirror"
             };
             _worker.Start();
@@ -214,30 +206,8 @@ internal sealed unsafe class MonitorMirror : IDisposable
         if (frames <= 0 || (left == null && right == null) || Volatile.Read(ref _disposed) != 0)
             return;
 
-        short* ring = _ring;
-        if (ring == null)
-            return;
-
-        long write = _writeFrame;
-        long read = Volatile.Read(ref _readFrame);
-        long freeLong = _ringFrames - (write - read);
-        if (freeLong <= 0)
-            return;
-
-        int free = freeLong > _ringFrames ? _ringFrames : (int)freeLong;
-        int toWrite = frames < free ? frames : free;
-        int mask = _ringMask;
-
-        for (int i = 0; i < toWrite; i++)
-        {
-            int dstIdx = (int)((write + i) & mask) * Channels;
-            float l = left != null ? left[i] : 0f;
-            float r = right != null ? right[i] : 0f;
-            ring[dstIdx] = FloatToPcm16(l);
-            ring[dstIdx + 1] = FloatToPcm16(r);
-        }
-
-        Volatile.Write(ref _writeFrame, write + toWrite);
+        _audio.Write(new ReadOnlySpan<float>(left, left==null ? 0 : frames),
+                     new ReadOnlySpan<float>(right, right==null ? 0 : frames));
     }
 
     public void Dispose()
@@ -263,7 +233,7 @@ internal sealed unsafe class MonitorMirror : IDisposable
                     break;
 
                 short* dst = _pcmBuffers + i * _chunkFrames * Channels;
-                FillChunk(dst);
+                _audio.Read(new Span<short>(dst, _chunkFrames * Channels));
 
                 if (waveOutWrite(_hWaveOut, hdr, hdrSize) != MMSYSERR_NOERROR)
                     return;
@@ -275,42 +245,6 @@ internal sealed unsafe class MonitorMirror : IDisposable
             {
                 _doneEvent!.WaitOne(15);
             }
-        }
-    }
-
-    private void FillChunk(short* dst)
-    {
-        long read = _readFrame;
-        long write = Volatile.Read(ref _writeFrame);
-        long available = write - read;
-
-        if (available > _maxBacklogFrames)
-        {
-            read = write - _targetKeepFrames;
-            Volatile.Write(ref _readFrame, read);
-            available = _targetKeepFrames;
-        }
-
-        int toRead = available <= 0 ? 0 : (available < _chunkFrames ? (int)available : _chunkFrames);
-        int mask = _ringMask;
-        short* ring = _ring;
-
-        for (int i = 0; i < toRead; i++)
-        {
-            int srcIdx = (int)((read + i) & mask) * Channels;
-            int dstIdx = i * Channels;
-            dst[dstIdx] = ring[srcIdx];
-            dst[dstIdx + 1] = ring[srcIdx + 1];
-        }
-
-        if (toRead < _chunkFrames)
-        {
-            new Span<short>(dst + toRead * Channels, (_chunkFrames - toRead) * Channels).Clear();
-        }
-
-        if (toRead > 0)
-        {
-            Volatile.Write(ref _readFrame, read + toRead);
         }
     }
 
@@ -365,20 +299,6 @@ internal sealed unsafe class MonitorMirror : IDisposable
             NativeMemory.Free(_pcmBuffers);
             _pcmBuffers = null;
         }
-        if (_ring != null)
-        {
-            NativeMemory.Free(_ring);
-            _ring = null;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static short FloatToPcm16(float sample)
-    {
-        if (sample >= 1.0f) return short.MaxValue;
-        if (sample <= -1.0f) return short.MinValue;
-        if (float.IsNaN(sample)) return 0;
-        return (short)(sample * 32767.0f);
     }
 
     private static string ReadFixedString(char* chars, int maxLength)
@@ -389,10 +309,4 @@ internal sealed unsafe class MonitorMirror : IDisposable
         return new string(chars, 0, len);
     }
 
-    private static int NextPowerOfTwo(int value)
-    {
-        int p = 1;
-        while (p < value && p > 0) p <<= 1;
-        return p;
-    }
 }

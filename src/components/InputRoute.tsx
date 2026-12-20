@@ -78,9 +78,9 @@ export function InputRoute({ busy = false }: { busy?: boolean }) {
         </p>
       ) : status.asioConnected ? (
         <p>
-          {status.driverName} · {isListening ? 'Input on' : 'Ready'}
+          {status.driverName} · {isListening ? 'Input on' : 'Enable input to hear your guitar. Use headphones.'}
           <br />
-          Enable Amp monitor to hear your guitar. Use Second amp output to add headphones or speakers.
+          The amp starts on the interface and Windows output. Change it below.
         </p>
       ) : (
         <div className="bridge-setup">

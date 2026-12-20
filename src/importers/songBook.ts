@@ -3,6 +3,8 @@ export type SongBook = {
   id: string;
   title: string;
   artist: string;
+  category?: string;
+  kind?: 'song' | 'scale' | 'technique';
   xml: string;
   islands: {
     id: string;
@@ -31,7 +33,7 @@ const MAX_PART_INDEX = 127;
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ROOT_KEYS = ['version', 'id', 'title', 'artist', 'xml', 'islands'] as const;
-const ROOT_KEY_SET = new Set<string>(ROOT_KEYS);
+const ROOT_KEY_SET = new Set<string>([...ROOT_KEYS, 'category', 'kind']);
 
 const ISLAND_KEYS = ['id', 'name', 'description', 'scale', 'parts'] as const;
 const ISLAND_KEY_SET = new Set<string>(ISLAND_KEYS);
@@ -221,7 +223,23 @@ function validateSongBook(value: unknown): SongBook {
     islands.push(validateIsland(record.islands[i], i, seenIslandIds));
   }
 
-  return { version: 1, id, title, artist, xml, islands };
+  const category =
+    record.category === undefined
+      ? undefined
+      : assertBoundedString(record.category, 'category', 50, { allowEmpty: false }).trim();
+  const kind = record.kind;
+  if (kind !== undefined && kind !== 'song' && kind !== 'scale' && kind !== 'technique')
+    throw new Error('Course kind must be song, scale or technique.');
+  return {
+    version: 1,
+    id,
+    title,
+    artist,
+    xml,
+    islands,
+    ...(category ? { category } : {}),
+    ...(kind ? { kind } : {}),
+  };
 }
 
 export function parseSongBook(text: string): SongBook {

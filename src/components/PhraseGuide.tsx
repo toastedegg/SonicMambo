@@ -1,5 +1,5 @@
 import { midiToNoteLabel, noteLabelToMidi } from '../utils/noteFromFrequency';
-import { useMemo } from 'react';
+import { type CSSProperties, useMemo } from 'react';
 import type { GuitarCourse } from '../data/guitarCourses';
 import type { View } from '../audio/earSession';
 import type { Region } from './SpectraPanels';
@@ -37,6 +37,13 @@ export function PhraseGuide({
       [],
     [view.notes, view.round, mode, course, first, last],
   );
+  // Keep one scale through every page, including imported runs spanning octaves.
+  const contour = useMemo(() => {
+    const pitches = notes.map((n) => noteLabelToMidi(n.label)!);
+    const top = pitches.reduce((a, b) => Math.max(a, b), 0);
+    const bottom = pitches.reduce((a, b) => Math.min(a, b), top);
+    return { pitches, top, rows: 1 + (top - bottom) / 2 };
+  }, [notes]);
   const firstNote = notes[0];
   if (!firstNote) return null;
   const bend = firstNote.tech === 'half-bend';
@@ -53,6 +60,8 @@ export function PhraseGuide({
   const index = Math.min(length - 1, view.active ?? Math.max(0, answered - 1));
   const offset = length > 16 ? Math.floor(index / 12) * 12 : 0;
   const slots = length > 16 ? notes.slice(offset, offset + 12) : notes;
+  // One fret is half a box. Scale the whole contour together on a short screen.
+  const { pitches, top, rows } = contour;
   return (
     <div className="phrase-guide">
       <div className="anchors">
@@ -66,6 +75,7 @@ export function PhraseGuide({
       </div>
       <div
         className={'note-row' + (slots.length > 8 ? ' compact' : '')}
+        style={{ '--rows': rows } as CSSProperties}
         role="group"
         aria-label={'Start on ' + start + ', land on ' + end}
       >
@@ -77,6 +87,7 @@ export function PhraseGuide({
           return (
             <span
               key={n.id}
+              style={{ '--drop': (top - pitches[position]) / 2 } as CSSProperties}
               className={'note-slot' + (label ? ' endpoint' : '') + (bend && !position ? ' bent' : '')}
               data-state={mark || undefined}
               aria-current={active ? 'step' : undefined}

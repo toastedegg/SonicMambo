@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseSongBook, type SongBook } from '../importers/songBook';
+import { SoundCheck, type CheckActions } from './SoundCheck';
 import { InputRoute } from './InputRoute';
 import { WindowsOutput, WebOutput } from './Outputs';
 import { GROOVE_STYLE_META } from '../audio/backingTrackEngine';
@@ -23,6 +24,8 @@ export type Region = { first: number; last: number; mode: Mode };
 type Score = ReturnType<typeof openGuitarScore>;
 
 interface Props {
+  soundCheck?: CheckActions;
+  lockedCourse: boolean;
   importBook: (next: SongBook) => void;
   panel: Panel;
   hasRecording: boolean;
@@ -260,7 +263,7 @@ function Sections({ course, region, select, find, hasRecording, volume, open }: 
       {soloPart >= 0 && (
         <>
           <p>
-            万能青年旅店 · 狗尿馆.{' '}
+            Omnipotent Youth Society · 狗尿馆.{' '}
             {soloPart === 0
               ? 'By-ear reduction of the high guitar run.'
               : 'Simplified outline by ear. The pitches are approximate.'}{' '}
@@ -381,7 +384,7 @@ function LocalTrack({ clip, playClip, volume, adjust, open, choose }: Props) {
   const [choice, setChoice] = useState<ClipChoice>(clip ?? { index: 0, mode: 'trade' });
   return (
     <div className="sp-options">
-      <strong>万能青年旅店 · 狗尿馆</strong>
+      <strong>Omnipotent Youth Society · 狗尿馆</strong>
       <p>
         Your recording · full mix. Take an equal-length turn after the band. This mode is for listening and
         self-checking.
@@ -456,7 +459,7 @@ function CoursePath({
         <section className="course-list">
           <div className="course-track">
             <h3 lang="zh">狗尿馆</h3>
-            <span lang="zh">万能青年旅店</span>
+            <span lang="en">Omnipotent Youth Society</span>
           </div>
           <ol aria-label="Practice stages">
             {stages.map((s, i) => (
@@ -540,13 +543,16 @@ const headings: Record<Panel, string> = {
   history: 'History',
 };
 
-function AmpMonitor() {
+function AmpMonitor({ compact = false }: { compact?: boolean }) {
   const { ampSettings, updateAmpSettings, isListening, asioStatus, inputRoute } = useAudioEngineControl();
   if (!isListening) return <WebOutput />;
   return (
     <div className="amp-monitor">
-      <WebOutput />
-      {inputRoute === 'interface' && asioStatus.asioConnected && <WindowsOutput />}
+      <details className="output-choices" open={!compact}>
+        <summary>Speaker and headphone outputs</summary>
+        <WebOutput />
+        {inputRoute === 'interface' && asioStatus.asioConnected && <WindowsOutput />}
+      </details>
       <label>
         Amp monitor
         <input
@@ -579,10 +585,11 @@ export function SpectraPanels(props: Props) {
   const { panel, open, mix, update } = props;
   const audio = useAudioEngineControl();
   const [waiting, setWaiting] = useState(false);
+  const [outputVersion, changeOutput] = useState(0);
   const wide = panel === 'setup' || panel === 'history';
   return (
     <Sheet
-      title={headings[panel]}
+      title={props.soundCheck && panel === 'input' ? 'Sound check' : headings[panel]}
       close={() => open(null)}
       wide={wide}
       roadmap={panel === 'songs'}
@@ -596,12 +603,13 @@ export function SpectraPanels(props: Props) {
         <div className="sp-options">
           <div className="sp-row">
             <button onClick={() => open('input')}>Guitar · {audio.isListening ? 'On' : 'Off'} ↗</button>
-            <button onClick={() => open('section')}>Practice settings ↗</button>
+            {!props.lockedCourse && <button onClick={() => open('section')}>Practice settings ↗</button>}
           </div>
           <AmpMonitor />
           <label>
             Groove
             <select
+              disabled={props.lockedCourse}
               value={mix.groove}
               onChange={(e) => update({ ...mix, groove: e.target.value as BandMix['groove'] })}
             >
@@ -645,9 +653,14 @@ export function SpectraPanels(props: Props) {
         </div>
       )}
       {panel === 'input' && (
-        <div className="sp-options">
+        <div
+          className="sp-options check-options"
+          onChangeCapture={(e) => {
+            if (e.target instanceof HTMLSelectElement) changeOutput((v) => v + 1);
+          }}
+        >
           <InputRoute busy={waiting} />
-          <AmpMonitor />
+          <AmpMonitor compact={!!props.soundCheck} />
           {(audio.inputRoute === 'mic' || audio.asioStatus.asioConnected) && (
             <button
               className={audio.isListening ? '' : 'sp-primary'}
@@ -670,11 +683,19 @@ export function SpectraPanels(props: Props) {
             </button>
           )}
           {audio.error && <p role="alert">{audio.error}</p>}
+          {props.soundCheck ? (
+            <SoundCheck key={outputVersion} actions={props.soundCheck} />
+          ) : (
+            <>
+              <p>
+                In Notes, play at your pace after two clicks. In Groove, count four and come in on the kick.
+              </p>
+              <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
+                {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
+              </button>
+            </>
+          )}
           <button onClick={() => open('setup')}>Devices, amp & tuner</button>
-          <p>In Notes, play at your pace after two clicks. In Groove, count four and come in on the kick.</p>
-          <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
-            {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
-          </button>
         </div>
       )}
       {wide && <div className="studio-tools">{panel === 'setup' ? <Setup /> : <HistoryView />}</div>}

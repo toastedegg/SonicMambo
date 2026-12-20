@@ -30,3 +30,7 @@ Test open chords, barre shapes, alternate voicings, muted strings and ringing ch
 After all islands are complete, offer an optional performance with the original track. Start with user-supplied synchronized backing and guitar stems. Provide count-in, seek, repeat and an independent guitar level. Preserve full-mix listening when stems are unavailable.
 
 Evaluate local source separation for users who have only a mix. Compare timing drift, damage to bass and drums, audible guitar remnants and processing cost. Keep isolated stems local and make any remaining guitar bleed clear. This feature is planned. Current reference playback uses the unmodified mix.
+
+## Portable progress
+
+For now, course progress and imported courses live in this browser. Clearing site data removes them. Explore user-controlled backup and restore before cross-device sync. Evaluate optional decentralized storage, including Solana, only after defining privacy, recovery, deletion and cost requirements. Keep raw audio and personal practice history off public ledgers.

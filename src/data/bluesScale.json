@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "e-blues",
+  "title": "The blue note",
+  "category": "Blues",
+  "kind": "scale",
+  "artist": "Sonic Mambo",
+  "islands": [
+    {
+      "id": "climb",
+      "name": "Blue note climb",
+      "description": "Climb from E to E. Listen for the B♭ between A and B, then resolve it upward.",
+      "scale": "E blues",
+      "parts": [
+        0
+      ]
+    }
+  ]
+}

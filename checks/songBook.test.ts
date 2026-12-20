@@ -300,3 +300,12 @@ describe('songBook import/export', () => {
     );
   });
 });
+
+it('keeps course category and type editable, including for imported courses', () => {
+  for (const kind of ['song', 'scale', 'technique'] as const) {
+    const book = makeBook({ category: 'Jazz', kind });
+    assert.deepEqual(parseSongBook(serializeSongBook(book)), book);
+  }
+  for (const invalid of [{ category: ' ' }, { kind: 'other' }, { kind: 3 }])
+    assert.throws(() => parseSongBook(JSON.stringify({ ...makeBook(), ...invalid })));
+});

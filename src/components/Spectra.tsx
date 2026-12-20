@@ -1,6 +1,7 @@
 import { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { useAudioEngineControl } from '../context/AudioEngineContext';
 import { initialMix, type BandMix } from '../audio/arrangement';
+import { GuitarConfirm, InputPulse, SignalReminder } from './InputPulse';
 import { EarSession, PASS_PERCENT, type View } from '../audio/earSession';
 import { SampleBand } from '../audio/sampleBand';
 import { clips, RecordingDeck, recordingAvailable, type ClipChoice } from '../audio/recordingDeck';
@@ -10,10 +11,19 @@ import { readCalibration } from '../utils/calibrationStorage';
 import { readCourseProgress, recordCourseAttempt } from '../utils/courseProgress';
 import { savePracticeSession } from '../storage/db';
 import { StudyScore } from './StudyScore';
+import { resolveBook } from '../data/catalog';
 import { PathHome, Wordmark } from './PathHome';
 import { PhraseGuide } from './PhraseGuide';
 import { GuitarScope } from './GuitarScope';
-import { buildPath, loadBook, storeBook, progress, labels as lessonNames, type Step } from '../data/songPath';
+import {
+  buildPath,
+  loadImports,
+  standardBook,
+  storeBook,
+  progress,
+  labels as lessonNames,
+  type Step,
+} from '../data/songPath';
 import type { SongBook } from '../importers/songBook';
 import { SpectraPanels, type Panel, type Region } from './SpectraPanels';
 import { soloCourse, stageProgress, stages, titles } from '../data/leadCourse';
@@ -155,37 +165,55 @@ function MusicStand({
 export function Spectra() {
   const audio = useAudioEngineControl();
   const { subscribeFrames } = audio;
-  const [page, setPage] = useState<'home' | 'roadmap' | 'stage'>(() =>
+  const [page, setPage] = useState<'home' | 'catalog' | 'category' | 'roadmap' | 'stage'>(() =>
     params.has('course') || params.has('recording')
       ? 'stage'
-      : route === 'roadmap'
-        ? 'roadmap'
+      : route === 'roadmap' || route === 'catalog' || route === 'category'
+        ? route
         : !route || ['home', 'setup', 'history', 'library'].includes(route)
           ? 'home'
           : 'stage',
   );
   const home = page !== 'stage';
-  function navigate(to: typeof page) {
-    if (page === to) return;
+  const [imports, setImports] = useState(loadImports);
+  const [category, setCategory] = useState(params.get('category') ?? 'Blues');
+  const [book, setBook] = useState(() => resolveBook(params, imports));
+  function navigate(to: typeof page, target?: SongBook, group?: string) {
+    if (page === to && !target) return;
+    if (target) {
+      setBook(target);
+      setStep(null);
+    }
     const url = new URL(location.href);
-    for (const key of ['view', 'course', 'recording']) url.searchParams.delete(key);
+    for (const key of ['view', 'course', 'recording', 'category']) url.searchParams.delete(key);
     if (to !== 'home') url.searchParams.set('view', to);
-    history.pushState({ page: to }, '', url);
+    if (to === 'category' && group) {
+      setCategory(group);
+      url.searchParams.set('category', group);
+    }
+    if (to === 'roadmap' || to === 'stage') {
+      url.searchParams.set('book', (target ?? book).id);
+    } else url.searchParams.delete('book');
+    if (url.href !== location.href) history.pushState({ page: to }, '', url);
     setPage(to);
     window.scrollTo(0, 0);
   }
-  const [book, setBook] = useState(loadBook);
   const islands = useMemo(() => buildPath(book), [book]);
   const [step, setStep] = useState<Step | null>(null);
+  const [pendingLesson, setPendingLesson] = useState<Step | null>(null);
+  const [pendingCourse, setPendingCourse] = useState<SongBook | null>(null);
+  const [checkedInput, setCheckedInput] = useState(false);
+  const needsCheck = page === 'roadmap' && (!checkedInput || !audio.isListening);
   function importBook(next: SongBook) {
-    storeBook(next);
-    setBook(next);
+    storeBook(next, book);
+    const refreshed = loadImports();
+    setImports(refreshed);
     setStep(null);
     setPanel(null);
     cancel();
     setScore(false);
     setClip(null);
-    navigate('roadmap');
+    chooseCourse(refreshed.find((item) => item.id === next.id) ?? next);
   }
   const [course, setCourse] = useState(firstSong);
   const [hasRecording, available] = useState(false);
@@ -230,11 +258,18 @@ export function Spectra() {
       setPanel(null);
       setScore(false);
       setClip(null);
+      setPendingLesson(null);
+      setPendingCourse(null);
       const query = new URLSearchParams(location.search);
       const name = query.get('view');
+      setCategory(query.get('category') ?? 'Blues');
+      if (name === 'roadmap') {
+        setBook(resolveBook(query, imports));
+        setStep(null);
+      }
       setPage(
-        name === 'roadmap'
-          ? 'roadmap'
+        name === 'roadmap' || name === 'catalog' || name === 'category'
+          ? name
           : name === 'stage' || query.has('course') || query.has('recording')
             ? 'stage'
             : 'home',
@@ -250,7 +285,7 @@ export function Spectra() {
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
-  }, [cancel]);
+  }, [cancel, imports]);
   function pause() {
     cancel();
     show({ ...view, phase: 'paused', beat: -1, message: '' });
@@ -284,8 +319,29 @@ export function Spectra() {
     cancel();
     show((prev) => ({ ...prev, phase: 'ready', message: '', beat: -1, marks: '', active: undefined }));
   }, [audio.isListening, cancel]);
+  useEffect(() => {
+    setCheckedInput(false);
+  }, [audio.isListening, audio.inputRoute, audio.selectedDeviceId, audio.channelSelection]);
+  // Losing capture pauses playback. Changing route requires a new confirmation.
+  useEffect(() => {
+    if (step && page === 'stage' && !audio.isListening) {
+      setPendingLesson(step);
+      setPanel('input');
+    }
+  }, [step, page, audio.isListening]);
+  // History and deep links must pass the same input check as catalog clicks.
+  useEffect(() => {
+    if (needsCheck) {
+      setPendingCourse(book);
+      setPanel('input');
+    }
+  }, [needsCheck, book]);
   function open(p: Panel | null) {
     if (p && p !== 'mix' && running) pause();
+    if (p !== 'input') {
+      setPendingLesson(null);
+      setPendingCourse(null);
+    }
     setPanel(p);
   }
   function choose(song: GuitarCourse) {
@@ -301,8 +357,8 @@ export function Spectra() {
     warn('');
     setPanel('section');
   }
-  async function playClip(choice: ClipChoice) {
-    setStep(null);
+  async function playClip(choice: ClipChoice, reference = false) {
+    if (!reference) setStep(null);
     navigate('stage');
     cancel();
     const id = token.current;
@@ -310,12 +366,15 @@ export function Spectra() {
     warn('');
     setScore(false);
     setPanel(null);
-    setClip(choice);
+    if (!reference) setClip(choice);
     show({ ...ready(1), phase: 'loading' });
     try {
       const player = (deck.current ??= new RecordingDeck());
       await player.play(choice, volume, (next) => {
-        if (id === token.current) show(next);
+        if (id !== token.current) return;
+        if (reference && next.phase === 'done') {
+          show({ ...ready(1), message: 'Press play to practice at course tempo.' });
+        } else show(reference ? { ...next, message: 'Original recording · full band' } : next);
       });
     } catch {
       if (id === token.current) {
@@ -328,8 +387,24 @@ export function Spectra() {
     const section = stages.find((s) => s.round === round);
     if (section) choose(section.stage === 1 ? titles[1] : section.stage === 2 ? titles[3] : soloCourse);
   }
-  function playStep(item: Step) {
+  function chooseCourse(target: SongBook) {
+    if (checkedInput && audio.isListening) return navigate('roadmap', target);
+    setPendingCourse(target);
+    open('input');
+  }
+  function requestLesson(item: Step): void {
+    if (checkedInput && audio.isListening) return playStep(item);
+    setPendingLesson(item);
+    open('input');
+  }
+
+  function playStep(item: Step): void {
+    if (!audio.isListening) return requestLesson(item);
+    setPendingLesson(null);
     choose(item.course);
+    const lessonMix = initialMix(item.course.defaultGroove);
+    settings.current = { mix: lessonMix, bpm: item.course.tempoBpm };
+    setMix(lessonMix);
     const range: Region = { ...whole(item.course), mode: 'repeat' };
     setStep(item);
     setRegion(range);
@@ -343,6 +418,7 @@ export function Spectra() {
     song = course,
     selected: Step | null = step,
   ) {
+    if (selected && !audio.isListening) return requestLesson(selected);
     const lesson = selection.mode === 'demo' ? null : selected;
     if (selection.mode === 'find' && !audio.isListening) {
       open('input');
@@ -453,6 +529,8 @@ export function Spectra() {
       pause();
       return;
     }
+    if (step && !checkedInput) return requestLesson(step);
+    if (step && completed && !score) return confirmNext();
     if (clip) void playClip(clip);
     else if (score) demo();
     else
@@ -462,6 +540,7 @@ export function Spectra() {
       );
   }
   function replay() {
+    if (step && !checkedInput) return requestLesson(step);
     if (clip) void playClip(clip);
     else if (score || region.mode === 'demo') demo();
     else if (region.mode === 'backing') void start({ ...region, mode: 'repeat' });
@@ -503,6 +582,17 @@ export function Spectra() {
     saved && step && island
       ? island.stages.slice(island.stages.indexOf(step) + 1).find((candidate) => !saved.done(candidate))
       : null;
+  function confirmNext() {
+    if (!step) void start(region, view.round, false);
+    else if (following) requestLesson(following);
+    else backToMap();
+  }
+  function recheck() {
+    setCheckedInput(false);
+    if (step && !home) setPendingLesson(step);
+    else if (page === 'roadmap') setPendingCourse(book);
+    open('input');
+  }
   function backToMap() {
     cancel();
     navigate('roadmap');
@@ -510,6 +600,7 @@ export function Spectra() {
     show(ready(region.first));
   }
   const free = step?.lesson === 'notes';
+  const reference = free && book === standardBook && hasRecording ? step.reference : undefined;
   const performanceStep = step?.lesson === 'finale';
   const instructions = free
     ? 'Match each note at your own pace.'
@@ -521,19 +612,22 @@ export function Spectra() {
     region.first === 1 &&
     region.last === soloCourse.totalBars &&
     region.mode === 'learn';
-  const songTitle = clip ? '万能青年旅店 · 狗尿馆' : course.title;
+  const songTitle = clip ? 'Omnipotent Youth Society · 狗尿馆' : course.title;
   return (
     <main className="spectra">
       {home ? (
         <PathHome
-          roadmap={page === 'roadmap'}
-          navigate={(map) => navigate(map ? 'roadmap' : 'home')}
+          page={needsCheck ? 'category' : page}
+          navigate={navigate}
+          imports={imports}
+          category={needsCheck ? (book.category ?? 'My courses') : category}
+          imported={imports.includes(book)}
           open={open}
-          connected={input}
+          chooseCourse={chooseCourse}
           key={book.id}
           book={book}
           islands={islands}
-          start={playStep}
+          start={requestLesson}
           importBook={importBook}
         />
       ) : (
@@ -556,16 +650,19 @@ export function Spectra() {
               <span>{songTitle}</span>
               <Icon name="arrow" />
             </button>
-            {clip ? (
-              <button className="scorekey" onClick={() => open('recording')}>
-                Sections
-              </button>
-            ) : (
-              <button className="scorekey" onClick={() => setScore(!score)} aria-pressed={score}>
-                <Icon name="score" />
-                {score ? 'By ear' : 'Score'}
-              </button>
-            )}
+            <div className="stage-tools">
+              <InputPulse compact open={() => open('input')} />
+              {clip ? (
+                <button className="scorekey" onClick={() => open('recording')}>
+                  Sections
+                </button>
+              ) : (
+                <button className="scorekey" onClick={() => setScore(!score)} aria-pressed={score}>
+                  <Icon name="score" />
+                  {score ? 'By ear' : 'Score'}
+                </button>
+              )}
+            </div>
           </header>
           {input && !score && (
             <div className="practice-trace" aria-hidden="true">
@@ -603,6 +700,7 @@ export function Spectra() {
                 {step && (
                   <span>
                     ← {step.name} · {lessonNames[step.lesson]}
+                    {view.attempt ? ` · Take ${view.attempt}/3` : ''}
                   </span>
                 )}
                 {clip ? (
@@ -648,16 +746,8 @@ export function Spectra() {
               <div className="aside">
                 {completed ? (
                   <div className="cleared">
-                    <span>{view.score === 100 ? '★ Gold · Perfect take' : view.message}</span>
-                    <button
-                      onClick={() =>
-                        step
-                          ? following
-                            ? playStep(following)
-                            : backToMap()
-                          : void start(region, view.round, false)
-                      }
-                    >
+                    <span>{view.score === 100 ? '◆ Diamond · Perfect take' : view.message}</span>
+                    <button onClick={confirmNext}>
                       {step
                         ? following
                           ? lessonNames[following.lesson] + ' · ' + following.name
@@ -665,6 +755,7 @@ export function Spectra() {
                         : 'Play in time'}{' '}
                       →
                     </button>
+                    {step && !panel && input && <GuitarConfirm confirm={confirmNext} />}
                   </div>
                 ) : clip ? (
                   <span>Full mix · self-check</span>
@@ -694,7 +785,9 @@ export function Spectra() {
               </button>
               <button
                 className="clay primary"
-                aria-label={running ? 'Pause' : score ? 'Hear selection' : 'Play'}
+                aria-label={
+                  running ? 'Pause' : score ? 'Hear selection' : completed && step ? 'Continue' : 'Play'
+                }
                 title={running ? 'Pause' : 'Play'}
                 onClick={toggle}
               >
@@ -719,33 +812,32 @@ export function Spectra() {
               </>
             ) : (
               <>
-                <div className="tempo">
-                  <button
-                    disabled={bpm <= 40}
-                    onClick={() => {
-                      setBpm((b) => Math.max(40, b - 2));
+                {step ? (
+                  <div className="tempo">
+                    <span className="rate">
+                      {course.tempoBpm} <small>BPM</small>
+                    </span>
+                  </div>
+                ) : (
+                  <Tempo
+                    bpm={bpm}
+                    onChange={(value) => {
+                      setBpm(value);
                       if (running) statusText('Tempo changes next round');
                     }}
-                    aria-label="Slow down"
-                  >
-                    <Icon name="minus" />
-                  </button>
-                  <span className="rate">
-                    {bpm} <small>BPM</small>
-                  </span>
-                  <button
-                    disabled={bpm >= 200}
-                    onClick={() => {
-                      setBpm((b) => Math.min(200, b + 2));
-                      if (running) statusText('Tempo changes next round');
-                    }}
-                    aria-label="Speed up"
-                  >
-                    <Icon name="plus" />
-                  </button>
-                </div>
+                  />
+                )}
                 {free ? (
-                  <div className="meter">Free time</div>
+                  reference !== undefined ? (
+                    <button
+                      className="meter"
+                      onClick={() => void playClip({ index: reference, mode: 'listen' }, true)}
+                    >
+                      Hear original
+                    </button>
+                  ) : (
+                    <div className="meter">Free time</div>
+                  )
                 ) : (
                   <div className="meter" aria-label="Four beats per bar">
                     <span>4/4</span>
@@ -764,9 +856,25 @@ export function Spectra() {
           )}
         </div>
       )}
+      {input && !panel && <SignalReminder recheck={recheck} />}
       {panel && (
         <SpectraPanels
           panel={panel}
+          lockedCourse={!!step && !home}
+          soundCheck={
+            pendingLesson || pendingCourse
+              ? {
+                  label: pendingLesson ? 'Start lesson' : 'Open course',
+                  start: () => {
+                    if (!audio.isListening) return;
+                    setCheckedInput(true);
+                    open(null);
+                    if (pendingLesson) playStep(pendingLesson);
+                    else if (pendingCourse) navigate('roadmap', pendingCourse);
+                  },
+                }
+              : undefined
+          }
           importBook={importBook}
           open={open}
           course={course}
@@ -792,5 +900,21 @@ export function Spectra() {
         />
       )}
     </main>
+  );
+}
+
+function Tempo({ bpm, onChange }: { bpm: number; onChange: (n: number) => void }) {
+  return (
+    <div className="tempo">
+      <button disabled={bpm <= 40} onClick={() => onChange(Math.max(40, bpm - 2))} aria-label="Slow down">
+        <Icon name="minus" />
+      </button>
+      <span className="rate">
+        {bpm} <small>BPM</small>
+      </span>
+      <button disabled={bpm >= 200} onClick={() => onChange(Math.min(200, bpm + 2))} aria-label="Speed up">
+        <Icon name="plus" />
+      </button>
+    </div>
   );
 }

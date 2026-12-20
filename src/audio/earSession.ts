@@ -10,7 +10,7 @@ import { noteLabelToMidi } from '../utils/noteFromFrequency.ts';
 // Free practice ignores rhythm. In timed lessons, beat one is required in addition to accuracy.
 const NOTE_HOLD_SECONDS = 0.055;
 const MAX_FRAME_GAP_SECONDS = 0.1;
-export const PASS_PERCENT = 80;
+export const PASS_PERCENT = 85;
 
 export type Mode = 'learn' | 'find' | 'repeat' | 'backing' | 'demo';
 export type Phase =
@@ -27,6 +27,7 @@ export type Phase =
   | 'matched'
   | 'handoff';
 export interface View {
+  attempt?: number;
   phase: Phase;
   bar: number;
   last: number;
@@ -86,6 +87,7 @@ export class EarSession {
   private hint = '';
   private direction = '';
   private grooveComplete = false;
+  private attempt = 0;
   private get timed() {
     return this.opts.lesson === 'groove' || this.opts.lesson === 'finale';
   }
@@ -145,6 +147,9 @@ export class EarSession {
       this.pending.push(cue(0, noteLabelToMidi(p.notes[0].label)!, 0.8));
     }
     if (this.timed) {
+      this.attempt++;
+      // Four stick hits, with a short hat pickup before the band's first kick.
+      this.pending.push({ channel: 'drums', instrument: 'kit', key: 46, at: 3.5, length: 0.47, level: 0.52 });
       for (let i = 0; i < 4; i++)
         this.pending.push({
           channel: 'cue',
@@ -296,9 +301,9 @@ export class EarSession {
                 : 'Groove complete'
             : `Aim for ${PASS_PERCENT}%. Try again after four.`;
     }
-    this.nextRound = decision.next;
+    this.nextRound = this.timed ? 0 : decision.next;
     this.finish = !this.timed && decision.complete;
-    this.retry = decision.guided;
+    this.retry = !this.timed && decision.guided;
     this.returnTo = decision.returnTo;
     const stageCleared =
       pass && (this.finish || (p.step === 'cue' && this.nextRound > this.round && p.stage !== p.stages));
@@ -374,6 +379,7 @@ export class EarSession {
           .join('');
     }
     const view = {
+      attempt: this.timed ? this.attempt : undefined,
       score:
         this.opts.input && this.timed && this.review
           ? Math.floor((this.review.hits * 100) / this.phrase.notes.length)
@@ -418,6 +424,12 @@ export class EarSession {
     ) {
       this.assess();
     }
+    const exhausted = this.timed && !this.grooveComplete && this.attempt >= 3 && !!this.review;
+    if (exhausted && beat >= this.beats) {
+      this.stop();
+      this.display('done', 0, 'Press play for three more takes of this stage.');
+      return;
+    }
     if (this.grooveComplete && beat >= this.beats) {
       this.stop();
       this.display(input ? 'matched' : 'done', 0, input ? this.review?.text : 'Input off · play along');
@@ -428,7 +440,7 @@ export class EarSession {
       this.display('done', 0, demo ? '' : input ? 'Played from memory.' : 'End of practice · input off');
       return;
     }
-    if (!this.hunting && !demo && !this.finish && !this.grooveComplete && horizon >= end) {
+    if (!this.hunting && !demo && !this.finish && !this.grooveComplete && !exhausted && horizon >= end) {
       const next = this.phrases[this.nextRound];
       if (
         this.opts.find &&

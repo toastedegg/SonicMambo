@@ -250,7 +250,7 @@ public sealed unsafe class AsioHost : IDisposable
             MonitorMirror next;
             try
             {
-                next = new MonitorMirror(target, (int)Math.Round(SampleRate));
+                next = new MonitorMirror(target, (int)Math.Round(SampleRate), BufferSize);
             }
             catch (Exception ex)
             {
@@ -515,7 +515,7 @@ public sealed unsafe class AsioHost : IDisposable
             {
                 try
                 {
-                    var mirror = new MonitorMirror(device, (int)Math.Round(SampleRate));
+                    var mirror = new MonitorMirror(device, (int)Math.Round(SampleRate), BufferSize);
                     SwapAndDisposeMirror(mirror, device);
                     Console.WriteLine($"[+] Mirroring stereo output to Windows device {device}.");
                 }

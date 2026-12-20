@@ -2,7 +2,9 @@
   "version": 1,
   "id": "gou-niao-guan",
   "title": "狗尿馆",
-  "artist": "万能青年旅店",
+  "category": "Blues",
+  "kind": "song",
+  "artist": "Omnipotent Youth Society",
   "islands": [
     {
       "id": "exchange",

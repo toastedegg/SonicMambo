@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="4.0">
-  <!-- Original technique studies inspired by 万能青年旅店《狗尿馆》. Not a transcription. -->
-  <work><work-title>两把吉他 · Two Guitars</work-title></work>
+  <!-- Original technique studies inspired by Omnipotent Youth Society《狗尿馆》. Not a transcription. -->
+  <work><work-title>Two Guitars</work-title></work>
   <part-list>
-    <score-part id="P1"><part-name>节奏吉他 · Hammer-ons</part-name></score-part>
-    <score-part id="P2"><part-name>主音吉他 · Slide and release</part-name></score-part>
+    <score-part id="P1"><part-name>Hammer-ons</part-name></score-part>
+    <score-part id="P2"><part-name>Slide and release</part-name></score-part>
   </part-list>
   <part id="P1">
     <measure number="1">

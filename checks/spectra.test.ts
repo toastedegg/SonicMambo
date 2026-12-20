@@ -21,14 +21,14 @@ const phrase = passage(solo, 1, 1);
 const keys = [79, 78, 76, 74, 73, 71, 69];
 const beat = 60000 / 86;
 
-test('MusicXML maps octave guitar, gaps, harmony, Chinese parts and sections', () => {
+test('MusicXML maps octave guitar, gaps, harmony, named parts and sections', () => {
   const song = openGuitarScore(xml).read(0);
   assert.equal(song.title, 'Afterglow');
   assert.equal(song.tempoBpm, 88);
   assert.equal(song.barChords[0], 'Am7');
   assert.equal(song.notes[0].label, 'A3');
   assert.equal(song.notes[1].startBeat, 1.5);
-  assert.match(study.names[1], /主音吉他/);
+  assert.match(study.names[1], /^Slide and release$/);
   assert.deepEqual(study.read(1).sections?.[1], { name: 'Answer', first: 3, last: 4 });
   assert.equal(study.read(0).notes[1].tech, 'hammer');
   assert(study.read(1).notes.some((n) => n.tech === 'bend-release'));
@@ -308,10 +308,17 @@ test('audio clock schedules a count, preserves batched capture timestamps and le
       }
     });
     runTo(answerAt + beat * 4 + 200);
-    assert.equal(saved, pass, 'downbeat + 80% required, omitted ' + skip);
+    assert.equal(saved, pass, 'downbeat + 85% required, omitted ' + skip);
     assert.equal(views.at(-1)?.score, skip < 0 ? 100 : skip === 2 ? 71 : 85);
     runTo(answerAt + beat * 8 + 100);
     assert.equal(views.at(-1)?.phase, pass ? 'matched' : 'count');
+    if (!pass) {
+      runTo(110 + 36 * beat + 250);
+      assert.equal(views.at(-1)?.phase, 'done');
+      assert.equal(views.at(-1)?.attempt, 3);
+      assert.equal(sounds.filter((s) => s.hit.channel === 'cue').length, 12);
+      assert.equal(saved, false);
+    }
     groove.stop();
   }
 });

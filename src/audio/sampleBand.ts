@@ -7,7 +7,7 @@ export const anchors: Record<Instrument, number[]> = {
   clean: guitar,
   drive: guitar,
   bass: Array.from({ length: 12 }, (_, i) => 28 + i),
-  chop: [48, 52, 55, 59, 62, 66, 69, 73],
+  chop: [48, 52, 55, 59, 61, 64, 67, 71],
   kit: [36, 37, 38, 40, 42, 46, 49, 51],
 };
 interface Sample {
@@ -46,6 +46,7 @@ export function analyzeSample(buffer: AudioBuffer): Sample {
 
 const primaryKeys = Object.entries(anchors).flatMap(([name, keys]) => keys.map((key) => name + key));
 export const dynamicKeys = [
+  ...[71, 72, 74, 77, 80].flatMap((n) => ['clean' + n + 'c', 'drive' + n + 'c']),
   ...[36, 38, 40, 42].flatMap((n) => ['kit' + n + 's', 'kit' + n + 't']),
   ...anchors.bass.map((n) => 'bass' + n + 'p'),
   ...guitar.filter((n) => n <= 64).map((n) => 'clean' + n + 's'),
@@ -130,9 +131,11 @@ class SampleBank {
     const first = this.samples.get(id);
     const second = canDouble ? this.samples.get(id + 'b') : undefined;
     if (first && second && alternate) {
-      const next = lastTake.get(id) === 0 ? 1 : 0;
+      const third = this.samples.get(id + 'c');
+      const takes = third ? [first, second, third] : [first, second];
+      const next = ((lastTake.get(id) ?? -1) + 1) % takes.length;
       lastTake.set(id, next);
-      return { root, sample: next === 1 ? second : first };
+      return { root, sample: takes[next] };
     }
     if (first) {
       if (canDouble) lastTake.set(id, 0);

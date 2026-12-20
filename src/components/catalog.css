@@ -1,0 +1,122 @@
+.course-catalog {
+  width: min(1100px, 90%);
+  margin: clamp(38px, 9vh, 98px) auto 56px;
+}
+.course-catalog h1 {
+  font:
+    italic 500 clamp(46px, 6vw, 86px)/1.1 'Fraunces Variable',
+    serif;
+  letter-spacing: -0.065em;
+  margin: 12px 0 38px;
+}
+.catalog-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 9px;
+  padding: 25px;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 60% 35%, #5361a849, transparent 63%),
+    linear-gradient(140deg, #27283d99, #0c0e1880);
+  border: 1px solid #bdd3fc38;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.catalog-card:hover,
+.catalog-card:focus-visible {
+  border-color: #bbddffb0;
+  background-color: #22263f;
+}
+.catalog-card img {
+  height: clamp(108px, 18vh, 172px);
+  max-width: 100%;
+  margin: 18px 0;
+  filter: drop-shadow(0 12px 20px #03041d7a);
+}
+.catalog-card strong {
+  font:
+    650 clamp(25px, 2.2vw, 36px)/1.1 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.055em;
+}
+.catalog-card.category strong {
+  font-size: 42px;
+}
+.catalog-card b {
+  float: right;
+  color: #ffe9bb;
+}
+.catalog-card span {
+  color: #cccbdf;
+}
+.catalog-card progress {
+  width: 100%;
+  height: 5px;
+  accent-color: #bce7ec;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.catalog-card progress::-webkit-progress-bar {
+  background: #38394a;
+}
+.catalog-card progress::-webkit-progress-value {
+  background: var(--shell);
+}
+.catalog-card.upload-course {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: transparent;
+  min-height: 110px;
+}
+.upload-course span {
+  font-size: 34px;
+}
+@media (max-width: 880px) {
+  .catalog-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .catalog-cards {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .catalog-card {
+    padding: 20px;
+    display: block;
+  }
+  .catalog-card img {
+    height: 74px;
+    width: 26%;
+    float: right;
+    margin: 2px 0 0;
+  }
+  .catalog-card strong,
+  .catalog-card span {
+    display: block;
+  }
+  .catalog-card strong {
+    margin: 11px 0 8px;
+  }
+  .catalog-card.upload-course {
+    text-align: center;
+    min-height: 0;
+  }
+  .upload-course span {
+    display: inline;
+    font-size: 19px;
+  }
+  .course-catalog h1 {
+    margin-bottom: 25px;
+  }
+}

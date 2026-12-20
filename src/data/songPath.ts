@@ -1,5 +1,6 @@
 import { openGuitarScore, MAX_SCORE_BYTES } from '../importers/guitarScore';
 import { type SongBook, parseSongBook, serializeSongBook } from '../importers/songBook';
+import type { GuitarCourse } from './guitarCourses';
 import { linkPhrases } from './linkPhrases';
 import { readCourseProgress } from '../utils/courseProgress';
 import score from './lead.musicxml?raw';
@@ -9,6 +10,8 @@ import artworkFiles from '../../art/islands.json';
 const artworkById = new Map(Object.entries(artworkFiles));
 export const standardBook = parseSongBook(JSON.stringify({ ...data, xml: score }));
 const slot = 'sonicmambo:active-book:v1';
+// Clip indexes in recordingDeck, in the order of the source MusicXML parts.
+const references = [3, 2, 4, 0, 1, 10, 9];
 export const labels = { notes: 'Notes', groove: 'Groove', finale: 'Performance' } as const;
 export function buildPath(book: SongBook) {
   if (new TextEncoder().encode(book.xml).length > MAX_SCORE_BYTES) throw Error('Choose MusicXML under 2 MB.');
@@ -25,19 +28,37 @@ export function buildPath(book: SongBook) {
         id: book.id + '-' + island.id + '-' + part,
         title: source.names[part],
         keySignature: island.scale,
-        defaultGroove: 'hard-rock' as const,
+        defaultGroove: island.scale === 'E blues' ? ('blues-shuffle' as const) : ('hard-rock' as const),
       };
     });
     const combined = linkPhrases(parts, book.id + '-' + island.id, island.name);
-    const stages = (['notes', 'groove', 'finale'] as const).flatMap((lesson) =>
-      (lesson === 'finale' ? [combined] : parts).map((course, i) => ({
-        id: ['island', book.id, island.id, lesson, i].join(':'),
+    function stage(
+      lesson: keyof typeof labels,
+      course: GuitarCourse,
+      position: number | string,
+      name: string,
+    ) {
+      const reference =
+        typeof position === 'number'
+          ? references[island.parts[position]]
+          : island.id === 'exchange'
+            ? 5
+            : undefined;
+      return {
+        reference,
+        id: ['island', book.id, island.id, lesson, position].join(':'),
         course,
         lesson,
         index,
-        name: parts.length > 1 && lesson !== 'finale' ? course.title.split(' · ').pop()! : island.name,
-      })),
+        name,
+      };
+    }
+    const stages = parts.map((part, i) =>
+      stage('notes', part, i, parts.length > 1 ? part.title : island.name),
     );
+    if (parts.length > 1) stages.push(stage('notes', combined, 'combined', 'Together'));
+    stages.push(stage('groove', combined, parts.length > 1 ? 'combined' : 0, island.name));
+    stages.push(stage('finale', combined, 0, island.name));
     const artwork = artworkById.get(island.id) ?? artworkFiles.pickup;
     return { ...island, stages, artwork };
   });
@@ -55,24 +76,36 @@ export function progress(islands: Island[]) {
     finished: !next,
     count: flat.filter(done).length,
     total: flat.length,
-    gold: (s: Step) => s.lesson !== 'notes' && courses[s.id]?.bestAccuracy === 1,
+    diamond: (s: Step) => s.lesson !== 'notes' && courses[s.id]?.bestAccuracy === 1,
   };
 }
-export function loadBook() {
+// Keep the old single-import slot readable for existing players.
+const importPrefix = 'sonicmambo:import:v1:';
+export function loadImports(): SongBook[] {
+  const books = new Map<string, SongBook>();
   try {
-    const raw = localStorage.getItem(slot);
-    if (raw) {
-      const book = parseSongBook(raw);
-      buildPath(book);
-      return book;
+    const keys = [slot, ...Object.keys(localStorage).filter((key) => key.startsWith(importPrefix))];
+    for (const key of keys) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const book = parseSongBook(raw);
+        buildPath(book);
+        books.set(book.id, book);
+      } catch {
+        /* One broken import should not hide the rest of the catalog. */
+      }
     }
   } catch {
-    /* Invalid or unavailable local store. */
+    /* Built-in courses still work if storage is unavailable. */
   }
-  return standardBook;
+  return Array.from(books.values());
 }
-export function storeBook(book: SongBook) {
+export function storeBook(book: SongBook, replaced?: SongBook) {
   buildPath(book);
-  if (book === standardBook) localStorage.removeItem(slot);
-  else localStorage.setItem(slot, serializeSongBook(book));
+  if (book === standardBook && replaced) {
+    localStorage.removeItem(importPrefix + replaced.id);
+    const previous = localStorage.getItem(slot);
+    if (previous && parseSongBook(previous).id === replaced.id) localStorage.removeItem(slot);
+  } else localStorage.setItem(importPrefix + book.id, serializeSongBook(book));
 }

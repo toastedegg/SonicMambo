@@ -209,6 +209,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
   // Follow interface availability until the player selects a route or starts a capture.
   const [preferredRoute, setRoute] = useState<InputRoute | null>(null);
   const routeRef = useRef(preferredRoute);
+  const interfaceInitialized = useRef(false);
   const [asioStatus, setAsioStatus] = useState<AsioBridgeStatus>(() =>
     asioBridgeClient.getStatus(),
   );
@@ -577,6 +578,18 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
       if (routeRef.current !== 'mic' && asioBridgeClient.isAsioActive()) {
         routeRef.current = 'interface';
         setRoute('interface');
+        // Only opt in during a deliberate connection. Discovery and open mics stay silent.
+        if (!interfaceInitialized.current && !new URLSearchParams(location.search).has('legacy')) {
+          interfaceInitialized.current = true;
+          asioBridgeClient.queryOutputs(-1);
+          const monitor = {
+            ...ampSettingsRef.current,
+            enabled: true,
+            volume: Math.min(ampSettingsRef.current.volume, 0.32),
+          };
+          ampSettingsRef.current = monitor;
+          setAmpSettingsState(monitor);
+        }
         isListeningRef.current = true;
         const st = asioBridgeClient.getStatus();
         setSampleRate(st.sampleRate);

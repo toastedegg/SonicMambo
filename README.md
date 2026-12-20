@@ -4,17 +4,19 @@ An ear-training app for guitar with live pitch feedback, recorded instruments an
 
 ## Play by ear with Spectra
 
-Home opens the course, practice library, import and guitar setup. **Course** opens a separate [six-island path](src/data/song.json) for 万能青年旅店《狗尿馆》. Choose an island or continue the first unfinished step. Use `/?view=roadmap` to open Course directly, `/?view=stage` to practice and `/?legacy=1` for the earlier interface.
+From Home, choose **Explore courses → Blues**, then pick a song, scale or technique course. The [song course](src/data/song.json) for 《狗尿馆》 has six islands. Imports appear under their own categories. Use `/?view=roadmap` for the map, `/?view=stage` for independent practice and `/?legacy=1` for the earlier interface.
 
-Choose **Connect guitar** and enable input for feedback and saved progress. Headphones help keep the demonstration out of the microphone.
+Before entering a course, choose **Open Mic** or **Audio Interface**, enable guitar input, test the headphones and play one clear note. Confirm that you can hear both. The check lasts until the input changes or the page reloads. A minute without signal offers a recheck without discarding progress. The app does not store sound-check audio.
 
-1. **Notes** plays a complete phrase. After two clicks, match the pitches at any speed. The first position and last note anchor the boxes. Arrows show which way to move after a miss. Tap the active box or press H to hear its note.
-2. **Groove** gives four count-in clicks. Start on the kick on beat one and keep time with the band. A clock in the box means the pitch was right but the attack was early or late.
-3. **Performance** joins the island's phrases and hides the boxes. Both timed steps require the first note on the downbeat and at least 80% of the notes on time. A perfect take earns gold.
+An unlocked island offers **Start**, **Resume** at the next unfinished step, or **Practice** to replay the final performance. Clearing site data removes imported courses and saved progress. To confirm a successful sound check or advance after a matched phrase, use the button or play E2, G2 and B2 separately in order within three seconds.
+
+1. **Notes** plays a complete phrase. After two clicks, match pitches at any speed. The boxes rise half a box per fret and scale together to fit large intervals. The first position and landing note are visible. Tap the active box or press H for a hint. Multipart islands teach each phrase in order, then join them in an untimed **Together** step.
+2. **Groove** counts four with recorded drumsticks. Start with the kick on beat one and keep time with the band at the course tempo. A clock in a box means the attack was early or late.
+3. **Performance** hides the boxes. Both timed stages require the opening downbeat and at least 85% of notes on time. After three missed takes, press Play for another set at that stage. A pass earns **Complete** and a perfect performance earns a diamond.
 
 **Score** opens notation and TAB on request. The course grades single pitches and their timing. For a half-step bend, it checks the destination pitch. It cannot judge exact fingerings, bend shape or chords. **Library** also offers independent practice with selectable bar ranges. Space toggles playback outside controls, R replays and Escape pauses or closes a dialog.
 
-The sampled band plays in the browser, including when a desktop interface is connected. **Sound** controls the groove, guitar tone and mix. The [sample bank](public/band/LICENSE.txt) loads 64 primary recordings first and 74 alternate or dynamic takes afterward, about 4 MB in total. If a required sample fails to load, retry playback. Optional takes can use the original recording for that key.
+The sampled band plays in the browser, including when a desktop interface is connected. Sound settings control tone and instrument levels. Independent practice also offers groove and tempo changes. The [sample bank](public/band/LICENSE.txt) loads 64 primary recordings first and 84 alternate or dynamic takes afterward, about 4.8 MB in total. If a required sample fails to load, retry playback. Optional takes can use the original recording for that key.
 
 See [Editing Sonic Mambo](EDITING.md) for music, illustrations, scoring and tests, and the [roadmap](ROADMAP.md) for planned features.
 
@@ -32,12 +34,12 @@ To hear the original beside a study, set `SONIC_LOCAL_RECORDING` in the reposito
 
 ### Guitar input and output
 
-Under **Connect guitar**, choose **Open Mic** for browser capture or **Audio Interface** for the Windows ASIO bridge. Enable guitar input, then turn on **Amp monitor** with headphones if you want to hear yourself. The scope and pitch detector work with monitoring off. Changing input methods disconnects the active capture and disables monitoring.
+Under **Connect guitar**, choose **Open Mic** for browser capture or **Audio Interface** for the Windows ASIO bridge. Connect headphones before enabling the interface. Its first deliberate connection starts **Amp monitor** at a low level and mirrors to Windows default. Browser microphones start with monitoring off to avoid feedback. The scope and pitch detector work with monitoring off. Changing input methods disconnects the active capture and disables monitoring.
 
 - **Open Mic** needs browser permission on localhost or HTTPS. The input stays on the mic if the bridge comes online.
 - **Audio Interface** needs the bridge running on the same PC with an active ASIO driver. Focusrite is the reference interface. With the bridge offline, use **Download for Windows** if offered, extract the ZIP and open `sonicmambo-bridge.exe`. Choose the driver in **Devices, amp & tuner** if needed. A developer can run `npm run bridge` instead. Stop an older instance before starting the updated bridge.
 - **Playback output** selects the browser destination for the band, reference audio and browser monitoring where supported. Otherwise playback follows the system default.
-- **Second amp output** mirrors the desktop monitor to a Windows device such as a Jabra headset while keeping direct ASIO output active. This path adds buffering. Choose **Interface only** for the shortest monitor path. To hear both the band and guitar on one headset, choose it in both output selectors.
+- **Second amp output** mirrors the desktop monitor to a Windows device such as a Jabra headset while keeping direct ASIO output active. The mirror uses a separate jitter buffer with clock correction. This path adds buffering. Run `dotnet run --project checks/mirror/MirrorCheck.csproj` for a hardware-free continuity test. Choose **Interface only** for the shortest monitor path. To hear both the band and guitar on one headset, choose it in both output selectors.
 
 On Windows with the .NET 9 SDK, run `npm run bridge:package` **before** building the web app to offer the Windows x64 download. The ZIP is generated locally and excluded from Git. The download link appears only when the server provides the archive.
 

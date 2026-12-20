@@ -1,5 +1,8 @@
+import { InputPulse } from './InputPulse';
 import { Islands, type MapProps } from './Islands';
-import { progress } from '../data/songPath';
+import { courseInfo } from '../data/catalog';
+import { Catalog } from './Catalog';
+import type { SongBook } from '../importers/songBook';
 import { SpectraPick } from './SpectraPick';
 import type { Panel } from './SpectraPanels';
 import './pathHome.css';
@@ -16,33 +19,48 @@ export function Wordmark() {
 }
 
 type Props = {
-  connected: boolean;
-  roadmap: boolean;
-  navigate: (map: boolean) => void;
+  chooseCourse: (book: SongBook) => void;
+  page: 'home' | 'catalog' | 'category' | 'roadmap';
+  navigate: (page: Props['page'], book?: SongBook, category?: string) => void;
+  imports: SongBook[];
+  category: string;
   open: (panel: Panel) => void;
 } & MapProps;
 
-export function PathHome({ connected, open, roadmap, navigate, ...props }: Props) {
-  const { count, finished } = progress(props.islands);
+export function PathHome({ chooseCourse, open, page, navigate, imports, category, ...props }: Props) {
+  const back =
+    page === 'category' ? 'catalog' : page === 'roadmap' ? 'category' : page === 'home' ? 'catalog' : 'home';
+  const parent = courseInfo(props.book).category;
   return (
     <div className="path-home">
       <header>
-        <button aria-label="Sonic Mambo home" onClick={() => navigate(false)}>
+        <button aria-label="Sonic Mambo home" onClick={() => navigate('home')}>
           <Wordmark />
         </button>
         <nav aria-label="Guitar practice">
-          <button aria-current={roadmap ? 'page' : undefined} onClick={() => navigate(!roadmap)}>
-            {roadmap ? 'Home' : 'Course'}
+          <button onClick={() => navigate(back, undefined, parent)}>
+            {page === 'home'
+              ? 'Courses'
+              : back === 'catalog'
+                ? 'Catalog'
+                : back === 'category'
+                  ? parent
+                  : 'Home'}
           </button>
           <button onClick={() => open('songs')}>Library</button>
           <button onClick={() => open('history')}>History</button>
-          <button className="home-input" onClick={() => open('input')}>
-            <i className={connected ? 'connected' : ''} />
-            {connected ? 'Input on' : 'Connect guitar'}
-          </button>
+          <InputPulse open={() => open('input')} />
         </nav>
       </header>
-      {!roadmap ? (
+      {page === 'category' || page === 'catalog' ? (
+        <Catalog
+          category={page === 'category' ? category : undefined}
+          browse={(name) => navigate('category', undefined, name)}
+          imports={imports}
+          choose={chooseCourse}
+          upload={() => open('import')}
+        />
+      ) : page === 'home' ? (
         <div className="lobby">
           <div className="lobby-intro">
             <div className="home-kicker">Guitar practice</div>
@@ -50,8 +68,8 @@ export function PathHome({ connected, open, roadmap, navigate, ...props }: Props
               Play by <em>ear.</em>
             </h1>
             <p>Listen to a riff. Find it on your guitar. Bring it back from memory.</p>
-            <button className="home-play" onClick={() => navigate(true)}>
-              {count && !finished ? 'Continue course' : 'Explore course'}
+            <button className="home-play" onClick={() => navigate('catalog')}>
+              Explore courses
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
                 <path d="M2 10h15m-7-7 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" />
               </svg>

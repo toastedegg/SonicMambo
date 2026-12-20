@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { courseInfo } from '../data/catalog';
 import { PASS_PERCENT } from '../audio/earSession';
 import { type SongBook, serializeSongBook } from '../importers/songBook';
-import { labels, progress, standardBook, type Island, type Step } from '../data/songPath';
+import { progress, standardBook, type Island, type Step } from '../data/songPath';
 import './islands.css';
 
 function download(book: SongBook, xml = false) {
@@ -16,6 +17,7 @@ function download(book: SongBook, xml = false) {
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
 export type MapProps = {
+  imported: boolean;
   book: SongBook;
   islands: Island[];
   start: (s: Step) => void;
@@ -42,29 +44,16 @@ function Trail({ index, cleared }: { index: number; cleared: boolean }) {
   );
 }
 
-export function Islands({ book, islands, start, importBook }: MapProps) {
-  const { done, next, gold, count, total } = progress(islands);
-  // Resolve the current step from the latest book, including when an edited copy is re-imported.
-  const [selectedId, select] = useState<string>();
-  const selection =
-    islands.flatMap((item) => item.stages).find((step) => step.id === selectedId) ??
-    next ??
-    islands[0].stages[0];
-  const island = islands[selection.index];
+export function Islands({ imported, book, islands, start, importBook }: MapProps) {
+  const { done, next, diamond, count, total } = progress(islands);
+  const entry = courseInfo(book);
+  const [selected, select] = useState<Island | null>(null);
   const [error, setError] = useState('');
-  const lesson = selection.lesson;
-  const instructions =
-    lesson === 'notes'
-      ? 'Listen for two clicks. Match the notes at your pace.'
-      : lesson === 'groove'
-        ? 'Count four. Come in on the kick and play with the boxes.'
-        : `Play from memory on beat one. Reach ${PASS_PERCENT}% to pass and 100% for gold.`;
-  const move = (i: Island) => select((i.stages.find((s) => !done(s)) ?? i.stages[0]).id);
   return (
     <div className="archipelago">
       <section className="song-summary">
         <div className="home-kicker">
-          Song course · {count} / {total}
+          {entry.kind} · {count} / {total}
         </div>
         <h1>{book.title}</h1>
         <p>{book.artist}</p>
@@ -75,47 +64,63 @@ export function Islands({ book, islands, start, importBook }: MapProps) {
             </span>
           ))}
         </div>
-        <div className="exports">
-          <button onClick={() => download(book)}>Export course ↓</button>
-          <button onClick={() => download(book, true)}>MusicXML ↓</button>
-          {book !== standardBook && (
-            <button
-              onClick={() => {
-                try {
-                  importBook(standardBook);
-                } catch {
-                  setError('Local storage unavailable.');
-                }
-              }}
-            >
-              Restore song
-            </button>
-          )}
-        </div>
+        <details className="course-files">
+          <summary>Course files</summary>
+          <div className="exports">
+            <button onClick={() => download(book)}>Export course ↓</button>
+            <button onClick={() => download(book, true)}>MusicXML ↓</button>
+            {imported && (
+              <button
+                onClick={() => {
+                  try {
+                    importBook(standardBook);
+                  } catch {
+                    setError('Local storage unavailable.');
+                  }
+                }}
+              >
+                Remove import
+              </button>
+            )}
+          </div>
+        </details>
         {error && <small role="alert">{error}</small>}
       </section>
-      <section className="island-route" aria-label="Song islands">
+      <section className="island-route" aria-label="Course islands">
         <ol>
           {islands.map((item, i) => {
-            const current = i === selection.index;
+            const current = i === next?.index;
             const cleared = item.stages.every(done);
+            const perfect = cleared && diamond(item.stages[item.stages.length - 1]);
+            const locked = !current && !cleared;
             return (
               <li key={item.id} style={{ left: offset(i) + '%' }}>
                 {i < islands.length - 1 && <Trail index={i} cleared={cleared} />}
-                <button aria-pressed={current} onClick={() => move(item)}>
+                <button
+                  aria-current={current ? 'step' : undefined}
+                  disabled={locked}
+                  data-rank={perfect ? 'diamond' : cleared ? 'complete' : undefined}
+                  onClick={() => select(item)}
+                >
                   <span className="land">
                     <img className="island-icon" src={item.artwork} alt="" />
-                    {cleared && <b>{gold(item.stages[item.stages.length - 1]) ? '★' : '✓'}</b>}
+                    {cleared && <b>{perfect ? '◆' : '✓'}</b>}
                   </span>
                   <span className="island-name">
                     <small>
                       {String(i + 1).padStart(2, '0')}
-                      {i === next?.index ? ' · Up next' : cleared ? ' · Complete' : ''}
+                      {current
+                        ? ' · Up next'
+                        : perfect
+                          ? ' · Diamond'
+                          : cleared
+                            ? ' · Complete'
+                            : ' · Locked'}
                     </small>
                     {item.name}
                     <span className="trail-progress">
                       {item.stages.map((s) => (
-                        <i key={s.id} className={gold(s) ? 'gold' : done(s) ? 'done' : ''} />
+                        <i key={s.id} className={diamond(s) ? 'diamond' : done(s) ? 'done' : ''} />
                       ))}
                     </span>
                   </span>
@@ -125,29 +130,53 @@ export function Islands({ book, islands, start, importBook }: MapProps) {
           })}
         </ol>
       </section>
-      <section className="island-panel" aria-label="Island lessons">
-        <div className="home-kicker">
-          Island {String(selection.index + 1).padStart(2, '0')} · {island.scale}
-        </div>
-        <h2>{island.name}</h2>
-        <p>{island.description}</p>
-        <div className="steps">
-          {island.stages.map((s, i) => (
-            <button key={s.id} aria-pressed={selection === s} onClick={() => select(s.id)}>
-              <span>{gold(s) ? '★' : done(s) ? '✓' : i + 1}</span>
-              {labels[s.lesson]}
-              {island.parts.length > 1 && s.lesson !== 'finale' && <> · {s.name}</>}
-            </button>
-          ))}
-        </div>
-        <div aria-live="polite" className="step-hint">
-          {instructions}
-        </div>
-        <button className="home-play" onClick={() => start(selection)}>
-          {done(selection) ? 'Replay ' : selection === next && count ? 'Continue · ' : 'Start '}
-          {labels[lesson]} <span aria-hidden="true">→</span>
-        </button>
-      </section>
+      {selected && <IslandPrompt island={selected} done={done} start={start} close={() => select(null)} />}
     </div>
+  );
+}
+
+function IslandPrompt({
+  island,
+  done,
+  start,
+  close,
+}: {
+  island: Island;
+  done: (s: Step) => boolean;
+  start: MapProps['start'];
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const next = island.stages.find((s) => !done(s));
+  const finalStage = island.stages[island.stages.length - 1];
+  const action = !next ? 'Practice' : next === island.stages[0] ? 'Start' : 'Resume';
+  return (
+    <dialog className="island-panel" ref={dialog} aria-labelledby="island-prompt-title" onCancel={close}>
+      <button className="dismiss" aria-label="Close" onClick={close}>
+        ×
+      </button>
+      <img src={island.artwork} alt="" />
+      <div className="home-kicker">
+        {island.scale} · {finalStage.course.tempoBpm} BPM
+      </div>
+      <h2 id="island-prompt-title">{island.name}</h2>
+      <p>{island.description}</p>
+      {!next && <p>Play the full phrase again. Reach {PASS_PERCENT}% to pass or 100% for a diamond.</p>}
+      <button
+        className="home-play"
+        onClick={() => {
+          close();
+          start(next ?? finalStage);
+        }}
+      >
+        {action}
+        <span aria-hidden>→</span>
+      </button>
+    </dialog>
   );
 }
