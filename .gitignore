@@ -52,5 +52,7 @@ screenshots/
 bridge/bin/
 bridge/obj/
 
-# Generated Windows companion download
+# Keep the legacy unpaired build out of Git. The v2 ZIP ships with the web app.
 /public/downloads/SonicMambo-Windows-x64.zip
+checks/access/bin/
+checks/access/obj/

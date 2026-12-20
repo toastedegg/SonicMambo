@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { asioBridgeClient, type WindowsOutputs } from '../audio/asioBridgeClient';
+import { BridgeInstructions } from './BridgeHelp';
 import { changeOutput, currentOutput } from '../audio/output';
 type OutputOptions = {
   onRouting?: (busy: boolean) => void;
@@ -96,26 +97,35 @@ export function WebOutput({ onRouting, disabled }: OutputOptions = {}) {
   );
 }
 export function WindowsOutput({ onRouting }: OutputOptions = {}) {
+  const [timedOut, setTimedOut] = useState(false);
   const [response, update] = useState<WindowsOutputs>();
   const [busy, wait] = useState(true);
   useEffect(() => onRouting?.(busy), [busy, onRouting]);
   const [error, setError] = useState('');
   useEffect(() => {
     const off = asioBridgeClient.subscribeOutputs((s) => {
+      setTimedOut(false);
       update(s);
       wait(false);
       setError(s.error || '');
     });
-    asioBridgeClient.queryOutputs();
     return off;
   }, []);
   useEffect(() => {
     if (!busy) return;
-    const timer = setTimeout(() => {
-      setError('Restart the updated desktop bridge to select a second output.');
-      wait(false);
-    }, 3500);
-    return () => clearTimeout(timer);
+    // A missing ACK must never repeat a change to the active output.
+    setTimedOut(false);
+    setError('');
+    const timers = [0, 1100, 2200].map((delay) =>
+      window.setTimeout(() => asioBridgeClient.queryOutputs(), delay),
+    );
+    timers.push(
+      window.setTimeout(() => {
+        setTimedOut(true);
+        wait(false);
+      }, 3500),
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [busy]);
   return (
     <div className="device-route">
@@ -139,11 +149,26 @@ export function WindowsOutput({ onRouting }: OutputOptions = {}) {
         </select>
       </label>
       <small role="status">
-        {error ||
-          (onRouting
-            ? 'Your interface stays on. A second output can add delay.'
-            : 'Keeps the interface live. The second speaker may lag slightly.')}
+        {timedOut
+          ? 'The bridge didn’t reply. You can still listen through your interface.'
+          : busy
+            ? 'Checking Windows outputs…'
+            : error ||
+              (onRouting
+                ? 'Your interface stays on. A second output can add delay.'
+                : 'Keeps the interface live. The second speaker may lag slightly.')}
       </small>
+      {timedOut && (
+        <div className="bridge-guide">
+          <button className="bridge-retry" type="button" onClick={() => wait(true)}>
+            Retry outputs
+          </button>
+          <details>
+            <summary>Restart or update the bridge</summary>
+            <BridgeInstructions />
+          </details>
+        </div>
+      )}
     </div>
   );
 }

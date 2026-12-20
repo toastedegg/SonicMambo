@@ -1,0 +1,55 @@
+.bridge-help, .bridge-guide, .bridge-help label {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.bridge-help p, .bridge-guide, .bridge-help small {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #cdcde1;
+  overflow-wrap: anywhere;
+}
+.bridge-guide ol {
+  display: grid;
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+  gap: 8px;
+}
+.bridge-guide li::marker {
+  color: #a8e9ff;
+  font-weight: 700;
+}
+.bridge-guide a, .bridge-guide summary, .spectra .bridge-help > button, .device-route .bridge-retry {
+  color: #b6f2fc;
+  cursor: pointer;
+  text-align: left;
+  font-size: 15px;
+  min-height: 32px;
+}
+.bridge-guide a {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  font-weight: 600;
+}
+.bridge-help input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 16px;
+  font-size: 20px;
+  letter-spacing: .4em;
+  border-radius: 14px;
+  border: 1px solid #898ca9;
+  background: #1d1e30;
+  color: #fff;
+}
+.bridge-help small[role='alert'] {
+  color: #ffcfaa;
+}
+.bridge-help .check-actions {
+  margin-top: 12px;
+}
+.route-picker .bridge-help button {
+  color: #baefff;
+  text-align: left;
+}

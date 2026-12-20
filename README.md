@@ -39,11 +39,21 @@ To hear the original beside a study, set `SONIC_LOCAL_RECORDING` in the reposito
 Under **Connect guitar**, choose **Open Mic** for browser capture or **Audio Interface** for the Windows ASIO bridge. Connect headphones before enabling the interface. Its first deliberate connection starts **Amp monitor** at a low level and mirrors to Windows default. Browser microphones start with monitoring off to avoid feedback. The scope and pitch detector work with monitoring off. Changing input methods disconnects the active capture and disables monitoring.
 
 - **Open Mic** needs browser permission on localhost or HTTPS. The input stays on the mic if the bridge comes online.
-- **Audio Interface** needs the bridge running on the same PC with an active ASIO driver. Focusrite is the reference interface. With the bridge offline, use **Download for Windows** if offered, extract the ZIP and open `sonicmambo-bridge.exe`. Choose the driver in **Devices, amp & tuner** if needed. A developer can run `npm run bridge` instead. Stop an older instance before starting the updated bridge.
+- **Audio Interface** uses Sonic Mambo Bridge v2 on the same Windows PC as your browser. Connect headphones and install your interface's ASIO driver. Focusrite is the reference interface.
 - **Playback output** selects the browser destination for the band, reference audio and browser monitoring where supported. Otherwise playback follows the system default.
 - **Second amp output** mirrors the desktop monitor to a Windows device such as a Jabra headset while keeping direct ASIO output active. For compatible stereo outputs the bridge uses event-driven shared WASAPI playback with clock correction. It keeps the existing waveOut path as a fallback for unsupported drivers, channel layouts or sample rates. Device scheduling and conversion can add monitoring delay. Run `dotnet run --project checks/mirror/MirrorCheck.csproj` for a hardware-free continuity test. Choose **Interface only** for the shortest monitor path. To hear both the band and guitar on one headset, choose it in both output selectors.
 
-On Windows with the .NET 9 SDK, run `npm run bridge:package` **before** building the web app to offer the Windows x64 download. The ZIP is generated locally and excluded from Git. The download link appears only when the server provides the archive.
+### Connect or update the Windows bridge
+
+1. Close the old bridge with **Ctrl+C**. If it runs in the background, end only `sonicmambo-bridge.exe` in Task Manager. Check for an old startup entry before rebooting.
+2. Download the [Windows x64 ZIP](public/downloads/SonicMambo-Windows-x64-v2.zip) from the app. Compare the [SHA-256 checksum](public/downloads/SonicMambo-Windows-x64-v2.zip.sha256) with `Get-FileHash .\SonicMambo-Windows-x64-v2.zip` in PowerShell. Extract the ZIP and run `sonicmambo-bridge.exe`. Keep the console open.
+3. On the same PC, choose **Audio Interface**. Allow local network access for Sonic Mambo if your browser asks. If the bridge cannot be reached after three checks, check site permissions, restart the bridge and select **Check connection**.
+4. Verify the requesting address printed in the bridge window before entering its eight-digit code. A code works once, for five minutes, on that origin. After five failed attempts wait one minute and check again. A new connection needs a new code. The input preference never saves the code.
+5. If no driver is active, select it under **Devices, amp & tuner**. Test lesson playback, then play one clear open string. If only Windows outputs fail, use **Retry outputs** or monitor through your interface. You still need a detected note to start.
+
+The bridge binds exclusively to IPv4 loopback. Discovery at `127.0.0.1:17420/status` returns only protocol metadata to the exact production origin `https://sonic-mambo.vercel.app` and local HTTP(S) development origins on localhost, 127.0.0.1 or [::1]. Vercel preview domains are excluded. Device details, pitch/level data and controls require pairing. Raw oscilloscope samples are restricted to paired local development pages. Disconnect input or close the bridge to revoke access. This protects the browser boundary and assumes a trusted PC and app.
+
+Developers can use the .NET 10 SDK with `npm run bridge` and `dotnet run --project checks/access/BridgeCheck.csproj`. The app serves a portable, self-contained Windows build and its SHA-256 checksum from `public/downloads`. For a new release, update the versioned file name in the package script and BridgeHelp, run `npm run bridge:package` on Windows and commit the ZIP and checksum together. The build is unsigned. A checksum detects file changes but cannot authenticate the publisher.
 
 ## Artwork
 

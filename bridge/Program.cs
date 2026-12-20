@@ -83,7 +83,7 @@ internal static class Program
         using var server = new BridgeWebSocketServer(DefaultPort, asio, audioCore, pitchEngine, drivers);
         server.Start();
         Console.WriteLine($"[+] Localhost WebSocket ready at ws://127.0.0.1:{DefaultPort} (TCP_NODELAY=1)");
-        Console.WriteLine("[*] Open SonicMambo in Chrome — it will auto-connect to ASIO.");
+        Console.WriteLine("[*] Choose Audio Interface in Sonic Mambo. Your pairing code will appear here.");
         Console.WriteLine("    Press Ctrl+C to quit.\n");
 
         using var cts = new CancellationTokenSource();

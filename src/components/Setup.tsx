@@ -53,7 +53,6 @@ export function Setup({ onReachedScrollEnd }: SetupProps) {
     setSelectedDeviceId,
     setChannelSelection,
     updateAmpSettings,
-    probeAsioBridge,
     selectAsioDriver,
     setAsioBufferSize,
     openAsioControlPanel,
@@ -189,17 +188,10 @@ export function Setup({ onReachedScrollEnd }: SetupProps) {
                 ASIO Control Panel
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void probeAsioBridge()}
-              className="sp-btn-secondary text-xs"
-            >
-              {asioStatus.bridgeReachable ? 'Refresh ASIO' : 'Check ASIO Bridge'}
-            </button>
           </div>
         </div>
 
-        {asioStatus.bridgeReachable && (
+        {asioStatus.bridgeReachable && !asioStatus.pairingRequired && !asioStatus.needsUpdate && (
           <div className="grid gap-4 sm:grid-cols-2 pt-3 border-t border-white/10 text-xs">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-widest text-sp-text-muted mb-1.5">

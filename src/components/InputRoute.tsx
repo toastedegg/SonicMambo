@@ -1,34 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { readInputMethod, saveInputMethod, type InputMethod } from '../audio/inputPreference';
 import { useAudioEngineControl } from '../context/AudioEngineContext';
 import './inputRoute.css';
 
-const archive = '/downloads/SonicMambo-Windows-x64.zip';
-
-export function WindowsDownload() {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch(archive, { method: 'HEAD', cache: 'no-store', signal: controller.signal })
-      .then((r) => setAvailable(r.ok && !!r.headers.get('content-type')?.match(/zip|octet-stream/i)))
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-  return (
-    <>
-      {available && (
-        <a href={archive} download>
-          Download for Windows · x64 ↓
-        </a>
-      )}
-      <small>
-        {available
-          ? 'Extract the ZIP and open sonicmambo-bridge.exe. Keep it running while you play.'
-          : 'Open Sonic Mambo Bridge on your Windows PC. This server has no desktop download.'}
-      </small>
-    </>
-  );
-}
+import { BridgeHelp } from './BridgeHelp';
 
 export function InputRoute({ busy = false, settings = false }: { busy?: boolean; settings?: boolean }) {
   const [preferred, setPreferred] = useState(readInputMethod);
@@ -46,14 +21,11 @@ export function InputRoute({ busy = false, settings = false }: { busy?: boolean;
     isListening,
   } = useAudioEngineControl();
   const [checking, check] = useState(false);
-  const [message, say] = useState('');
   const mic = inputRoute === 'mic';
   async function retry() {
     check(true);
     try {
-      say((await probeAsioBridge()) ? 'Bridge connected.' : 'No active driver yet.');
-    } catch {
-      say('Could not reach the desktop bridge.');
+      await probeAsioBridge();
     } finally {
       check(false);
     }
@@ -71,7 +43,6 @@ export function InputRoute({ busy = false, settings = false }: { busy?: boolean;
               if (settings && preferred) remember(route);
               if (inputRoute !== route) {
                 chooseRoute(route);
-                say('');
               }
             }}
           >
@@ -111,19 +82,7 @@ export function InputRoute({ busy = false, settings = false }: { busy?: boolean;
           The amp starts on the interface and Windows output. Change it below.
         </p>
       ) : (
-        <div className="bridge-setup">
-          <strong>{status.bridgeReachable ? 'Choose an ASIO driver' : 'Desktop bridge offline'}</strong>
-          <small>
-            {status.bridgeReachable
-              ? 'Select your interface under Devices, amp & tuner.'
-              : 'For a Focusrite interface, use the Windows bridge and its ASIO driver.'}
-          </small>
-          {!status.bridgeReachable && <WindowsDownload />}
-          <button type="button" onClick={() => void retry()} disabled={checking}>
-            {checking ? 'Checking…' : 'Check connection'}
-          </button>
-          {message && <small role="status">{message}</small>}
-        </div>
+        <BridgeHelp status={status} retry={retry} busy={checking || busy} />
       )}
     </div>
   );
