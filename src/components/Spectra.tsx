@@ -630,7 +630,7 @@ export function Spectra() {
   function confirmNext() {
     if (!step) void start(region, view.round, false);
     else if (following) requestLesson(following);
-    else backToMap();
+    else replay();
   }
   function recheck() {
     setCheckedInput(false);
@@ -682,7 +682,7 @@ export function Spectra() {
               title={step ? 'Exit to course' : 'Back home'}
               onClick={backToMap}
             >
-              {focused ? <span className="exit-step">← Exit</span> : <Wordmark />}
+              {focused ? <span className="exit-step" aria-hidden="true">×</span> : <Wordmark />}
             </button>
             {step && island ? (
               <div className="lesson-progress">
@@ -793,15 +793,16 @@ export function Spectra() {
                 {completed ? (
                   <div className="cleared">
                     <span>{view.score === 100 ? '◆ Diamond · Perfect take' : view.message}</span>
-                    <button onClick={confirmNext}>
-                      {step
-                        ? following
-                          ? lessonNames[following.lesson] + ' · ' + following.name
-                          : 'Back to course'
-                        : 'Play in time'}{' '}
-                      →
-                    </button>
-                    {step && !panel && input && <GuitarConfirm confirm={confirmNext} />}
+                    {step && !following ? (
+                      <span>Island complete · Use × to return to the map</span>
+                    ) : (
+                      <>
+                        <button onClick={confirmNext}>
+                          {following ? lessonNames[following.lesson] + ' · ' + following.name : 'Play in time'} →
+                        </button>
+                        {step && !panel && input && <GuitarConfirm confirm={confirmNext} />}
+                      </>
+                    )}
                   </div>
                 ) : clip ? (
                   <span>Full mix · self-check</span>
@@ -838,7 +839,7 @@ export function Spectra() {
               <button
                 className="clay primary"
                 aria-label={
-                  running ? 'Pause' : score ? 'Hear selection' : completed && step ? 'Continue' : 'Play'
+                  running ? 'Pause' : score ? 'Hear selection' : following ? 'Continue' : 'Play'
                 }
                 title={running ? 'Pause' : 'Play'}
                 onClick={toggle}

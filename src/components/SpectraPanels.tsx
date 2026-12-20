@@ -52,6 +52,7 @@ function Sheet({
   close,
   wide,
   roadmap,
+  fullScreen,
   check,
   children,
 }: {
@@ -59,6 +60,7 @@ function Sheet({
   close: () => void;
   wide: boolean;
   roadmap: boolean;
+  fullScreen: boolean;
   check?: string;
   children: ReactNode;
 }) {
@@ -66,23 +68,29 @@ function Sheet({
   useEffect(() => {
     const el = dialog.current!;
     el.showModal();
+    // Keep a space-bar press from activating the close button on entry.
+    if (fullScreen) el.focus({ preventScroll: true });
     return () => el.close();
-  }, []);
+  }, [fullScreen]);
   return (
     <dialog
       aria-label={title}
-      className={'sp-dialog' + (check ? ' entry-check' : wide ? ' expanded' : roadmap ? ' roadmap' : '')}
+      className={
+        'sp-dialog' +
+        (fullScreen ? ' course-screen' : '') +
+        (check ? ' entry-check' : wide ? ' expanded' : roadmap ? ' roadmap' : '')
+      }
       ref={dialog}
-      closedby={check ? 'none' : undefined}
+      closedby={fullScreen ? 'none' : undefined}
       onKeyDownCapture={(e) => {
-        if (check && e.key === 'Escape') e.preventDefault();
+        if (fullScreen && e.key === 'Escape') e.preventDefault();
       }}
       onCancel={(e) => {
         e.preventDefault();
-        if (!check) close();
+        if (!fullScreen) close();
       }}
       onClick={(e) => {
-        if (!check && e.target === dialog.current) close();
+        if (!fullScreen && e.target === e.currentTarget) close();
       }}
     >
       <div className="sp-content">
@@ -522,6 +530,7 @@ export function SpectraPanels(props: Props) {
       close={() => open(null)}
       wide={wide}
       roadmap={panel === 'songs'}
+      fullScreen={props.lockedCourse || !!props.soundCheck || panel === 'songs'}
       check={panel === 'input' ? props.soundCheck?.context : undefined}
       key={panel}
     >
@@ -615,9 +624,11 @@ export function SpectraPanels(props: Props) {
           )}
           {audio.error && <p role="alert">{audio.error}</p>}
           <p>In Notes, play at your pace after two clicks. In Groove, count four and come in on the kick.</p>
-          <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
-            {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
-          </button>
+          {!props.lockedCourse && (
+            <button className={audio.isListening ? 'sp-primary' : ''} onClick={() => open(null)}>
+              {audio.isListening ? 'Back to practice' : 'Continue without evaluation'}
+            </button>
+          )}
           <button onClick={() => open('setup')}>Devices, amp & tuner</button>
         </div>
       )}

@@ -172,8 +172,8 @@
   }
 }
 
-/* Entry is a full-screen step, separate from the everyday input settings sheet. */
-.spectra .sp-dialog.entry-check {
+/* Course entry and in-lesson tools occupy the viewport, even around a short prompt. */
+.spectra .sp-dialog.course-screen {
   width: 100%;
   max-width: 100vw;
   height: 100dvh;
@@ -183,12 +183,22 @@
   border-radius: 0;
   background: radial-gradient(ellipse at 50% 36%, #22223b, #0a0b13 68%);
 }
-.entry-check[open] {
+.course-screen[open] {
   display: flex;
+}
+.course-screen .sp-content {
+  width: min(100%, 550px);
+  margin: auto;
+}
+.course-screen.expanded .sp-content {
+  width: min(100%, 1100px);
+}
+.course-screen:not(.entry-check) .sp-cap {
+  background: #121320;
+  padding-top: max(env(safe-area-inset-top), 12px);
 }
 .entry-check .sp-content {
   width: min(100%, 514px);
-  margin: auto;
   padding: max(env(safe-area-inset-top), 18px) clamp(20px, 5vw, 32px) max(env(safe-area-inset-bottom), 32px);
 }
 .entry-check .sp-cap {

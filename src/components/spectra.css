@@ -1616,10 +1616,13 @@ body:has(.spectra) {
 }
 
 .spectra .exit-step {
-  font-size: 16px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   color: #dddafa;
-  white-space: nowrap;
-  font-weight: 550;
+  font-size: 28px;
+  line-height: 1;
 }
 .spectra .lesson-progress {
   display: flex;
@@ -1676,9 +1679,6 @@ body:has(.spectra) {
   }
   .spectra .lesson-progress span {
     font-size: 12px;
-  }
-  .spectra .exit-step {
-    font-size: 14px;
   }
 }
 @media (max-width: 355px) {
