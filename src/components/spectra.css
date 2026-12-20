@@ -1614,3 +1614,75 @@ body:has(.spectra) {
     --unit: min(var(--box), calc(14dvh / var(--rows)));
   }
 }
+
+.spectra .exit-step {
+  font-size: 16px;
+  color: #dddafa;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.spectra .lesson-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #c9c8dc;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lesson-progress progress {
+  appearance: none;
+  border: 0;
+  background: #ffffff1f;
+  border-radius: 10px;
+  overflow: hidden;
+  height: 7px;
+  width: min(33vw, 520px);
+  accent-color: #90e4f0;
+}
+.lesson-progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.lesson-progress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #80dbef, #c4baf7, #ffe4b2);
+  border-radius: 10px;
+}
+.lesson-progress progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #80dbef, #c4baf7, #ffe4b2);
+}
+.spectra .instrument .eyeline {
+  display: flex;
+}
+.spectra .tempo button:not([aria-label]) {
+  width: auto;
+  border: none;
+  font: inherit;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .spectra .sm-head:has(.lesson-progress) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .spectra .lesson-progress {
+    min-width: 0;
+    gap: 6px;
+  }
+  .lesson-progress progress {
+    min-width: 0;
+    flex: 1;
+    width: auto;
+  }
+  .spectra .lesson-progress span {
+    font-size: 12px;
+  }
+  .spectra .exit-step {
+    font-size: 14px;
+  }
+}
+@media (max-width: 355px) {
+  .spectra .lesson-progress span {
+    display: none;
+  }
+}

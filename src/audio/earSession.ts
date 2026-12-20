@@ -13,7 +13,7 @@ const NOTE_HOLD_SECONDS = 0.055;
 const MAX_FRAME_GAP_SECONDS = 0.1;
 export const PASS_PERCENT = 85;
 
-export type Mode = 'learn' | 'find' | 'repeat' | 'backing' | 'demo';
+export type Mode = 'learn' | 'find' | 'repeat' | 'practice' | 'backing' | 'demo';
 export type Phase =
   | 'ready'
   | 'loading'
@@ -141,7 +141,10 @@ export class EarSession {
     this.review = undefined;
     const count = this.timed || mode === 'backing' || ((p.memory || p.step === 'cue') && !this.retry);
     this.question = mode === 'backing' && continuing ? 0 : count ? 4 : p.beats;
-    this.beats = mode === 'demo' ? p.beats : this.question + p.beats + (mode === 'backing' ? 0 : 4);
+    this.beats =
+      mode === 'demo'
+        ? p.beats
+        : this.question + p.beats + (mode === 'backing' || mode === 'practice' ? 0 : 4);
     this.cursor = 0;
     this.pending = count ? [] : leadLine(p.notes, p.offset, p.beats, mix.tone);
     if (count && p.step === 'cue') {
@@ -199,7 +202,13 @@ export class EarSession {
     this.lastStamp = stamp;
     const time = stamp + this.captureOrigin - this.opts.latency / 1000;
     const beat = (time - this.start) / this.sec;
-    if (!this.opts.input || this.opts.mode === 'demo' || this.opts.mode === 'backing') return;
+    if (
+      !this.opts.input ||
+      this.opts.mode === 'demo' ||
+      this.opts.mode === 'practice' ||
+      this.opts.mode === 'backing'
+    )
+      return;
     if (this.hunting) {
       if (beat < this.question - 0.15 / this.sec || this.found >= this.phrase.notes.length) return;
       const note = this.phrase.notes[this.found];
@@ -364,6 +373,7 @@ export class EarSession {
       if (
         !this.review &&
         this.opts.input &&
+        this.opts.mode !== 'practice' &&
         this.opts.mode !== 'backing' &&
         this.opts.mode !== 'demo' &&
         this.sound.clock - this.lastPreview >= 0.045
@@ -425,6 +435,7 @@ export class EarSession {
       beat >= this.question + p.beats + 0.16 / this.sec &&
       !this.review &&
       !demo &&
+      mode !== 'practice' &&
       mode !== 'backing'
     ) {
       this.assess();

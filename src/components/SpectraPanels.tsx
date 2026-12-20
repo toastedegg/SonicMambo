@@ -9,8 +9,8 @@ import type { Mode } from '../audio/earSession';
 import { clips, RecordingDeck, type ClipChoice } from '../audio/recordingDeck';
 import { useAudioEngineControl } from '../context/AudioEngineContext';
 import type { GuitarCourse } from '../data/guitarCourses';
-import { lead, soloCourse, stages, stageProgress } from '../data/leadCourse';
-import { PhraseLight } from './PhraseLight';
+import { lead, soloCourse } from '../data/leadCourse';
+import type { Island, Step } from '../data/songPath';
 import './course.css';
 import studyXml from '../data/strings.musicxml?raw';
 import leadXml from '../data/lead.musicxml?raw';
@@ -33,14 +33,13 @@ interface Props {
   playClip: (choice: ClipChoice) => void;
   volume: number;
   adjust: (n: number) => void;
-  demo: () => void;
   open: (panel: Panel | null) => void;
   course: GuitarCourse;
   imported: Score | null;
   save: (source: Score) => void;
   choose: (course: GuitarCourse) => void;
-  playStage: (round: number) => void;
-  currentStage?: number;
+  phrases: Island[];
+  practice: (item: Step) => void;
   region: Region;
   select: (region: Region, play: boolean, hunt: boolean) => void;
   mix: BandMix;
@@ -434,107 +433,32 @@ function LocalTrack({ clip, playClip, volume, adjust, open, choose }: Props) {
   );
 }
 
-function CoursePath({
-  open,
-  choose,
-  playStage,
-  currentStage,
-  course,
-  clip,
-  volume,
-  hasRecording,
-  demo,
-}: Props) {
-  const [{ cleared, next }] = useState(stageProgress);
-  const [active, setActive] = useState(currentStage ? currentStage - 1 : next);
-  const item = stages[active];
-  const imported = course.id.startsWith('xml-');
+function PracticeLibrary({ phrases, practice }: Props) {
   return (
-    <>
-      <div className="course-tools">
-        <button onClick={() => open('import')}>＋ Import score or course</button>
-        <button onClick={() => open('history')}>History</button>
-      </div>
-      <div className="course-layout">
-        <section className="course-list">
-          <div className="course-track">
-            <h3 lang="zh">狗尿馆</h3>
-            <span lang="en">Omnipotent Youth Society</span>
-          </div>
-          <ol aria-label="Practice stages">
-            {stages.map((s, i) => (
-              <li key={s.id}>
-                <button aria-pressed={active === i} onClick={() => setActive(i)}>
-                  <span className="station" aria-hidden="true">
-                    {cleared[i] ? '✓' : '0' + s.stage}
-                  </span>
-                  <span>
-                    {s.name}
-                    <small>
-                      {cleared[i]
-                        ? 'Played'
-                        : s.step === 'join'
-                          ? 'Full passage'
-                          : s.stage === 1
-                            ? 'First phrase'
-                            : 'Second phrase'}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section className="course-detail" aria-live="polite">
-          <PhraseLight stage={item.stage} />
-          <div className="course-caption">
-            Stage 0{item.stage} / 0{stages.length}
-          </div>
-          <h3>{item.name}</h3>
-          <p>{item.hint}</p>
-          <div className="course-actions">
-            <button className="launch" onClick={() => playStage(item.round)}>
-              <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
-                <path fill="currentColor" d="M1 2Q1 0 3 1L13 7Q14.5 8 13 9L3 15Q1 16 1 14Z" />
-              </svg>
-              Choose phrase
-            </button>
-            {hasRecording && <SourceButton key={item.clip} index={item.clip} volume={volume} />}
-          </div>
-        </section>
-      </div>
-      <div className="course-extras">
-        {imported && <button onClick={() => open('section')}>{course.title} ↗</button>}
-        {lead.map((part, i) =>
-          i !== 0 && i !== 2 ? (
-            <button key={part.id} onClick={() => choose(part)}>
-              {part.title} ↗
-            </button>
-          ) : null,
-        )}
-        {hasRecording && <button onClick={() => open('recording')}>Recording ↗</button>}
-        {!clip && (
-          <>
-            <button onClick={() => open('section')}>Practice settings</button>
-            {course === soloCourse ? (
-              <button
-                onClick={() => choose(item.stage === 1 ? lead[0] : item.stage === 2 ? lead[2] : soloCourse)}
-              >
-                {item.step === 'join' ? 'Practice both bars' : 'Practice this phrase alone'}
-              </button>
-            ) : (
-              <button onClick={demo}>Hear selection with band</button>
-            )}
-          </>
-        )}
-      </div>
-    </>
+    <div className="practice-list">
+      <p>Listen once, then play the whole phrase with the band.</p>
+      {phrases.map((island) => {
+        const whole = island.stages.find((s) => s.lesson === 'groove')!;
+        return (
+          <button key={island.id} onClick={() => practice(whole)}>
+            <img src={island.artwork} alt="" />
+            <span>
+              {island.name}
+              <small>{island.scale}</small>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 2.6Q3 1 4.6 2L14 8 4.6 14Q3 15 3 13.4Z" fill="currentColor" />
+            </svg>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
 const headings: Record<Panel, string> = {
   recording: 'Recording',
-  songs: 'Course',
+  songs: 'What do you want to play?',
   import: 'Import a score',
   section: 'Practice',
   mix: 'Sound',
@@ -596,7 +520,7 @@ export function SpectraPanels(props: Props) {
       key={panel}
     >
       {panel === 'recording' && <LocalTrack {...props} />}
-      {panel === 'songs' && <CoursePath {...props} />}
+      {panel === 'songs' && <PracticeLibrary {...props} />}
       {panel === 'section' && <Sections {...props} />}
       {panel === 'import' && <Importer {...props} />}
       {panel === 'mix' && (
@@ -606,30 +530,33 @@ export function SpectraPanels(props: Props) {
             {!props.lockedCourse && <button onClick={() => open('section')}>Practice settings ↗</button>}
           </div>
           <AmpMonitor />
-          <label>
-            Groove
-            <select
-              disabled={props.lockedCourse}
-              value={mix.groove}
-              onChange={(e) => update({ ...mix, groove: e.target.value as BandMix['groove'] })}
-            >
-              {GROOVE_STYLE_META.map((s) => (
-                <option value={s.id} key={s.id}>
-                  {s.shortLabel}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Lead tone
-            <select
-              value={mix.tone}
-              onChange={(e) => update({ ...mix, tone: e.target.value as BandMix['tone'] })}
-            >
-              <option value="clean">Clean</option>
-              <option value="drive">Overdrive</option>
-            </select>
-          </label>
+          {!props.lockedCourse && (
+            <>
+              <label>
+                Groove
+                <select
+                  value={mix.groove}
+                  onChange={(e) => update({ ...mix, groove: e.target.value as BandMix['groove'] })}
+                >
+                  {GROOVE_STYLE_META.map((s) => (
+                    <option value={s.id} key={s.id}>
+                      {s.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Lead tone
+                <select
+                  value={mix.tone}
+                  onChange={(e) => update({ ...mix, tone: e.target.value as BandMix['tone'] })}
+                >
+                  <option value="clean">Clean</option>
+                  <option value="drive">Overdrive</option>
+                </select>
+              </label>
+            </>
+          )}
           {(['lead', 'drums', 'bass', 'rhythm', 'cue'] as const).map((key, i) => (
             <label key={key}>
               {['Lead', 'Drums', 'Bass', 'Rhythm guitar', 'Cues'][i]}

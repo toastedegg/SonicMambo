@@ -552,10 +552,10 @@ function CoupledSystemSvg({
 
             {/* Clickable Engraved Bar & Chord Heading */}
             <g
-              className="cursor-pointer"
-              onClick={() => onSelectBar?.(barNum)}
-              role="button"
-              tabIndex={0}
+              className={onSelectBar ? 'cursor-pointer' : undefined}
+              onClick={onSelectBar ? () => onSelectBar(barNum) : undefined}
+              role={onSelectBar ? 'button' : undefined}
+              tabIndex={onSelectBar ? 0 : undefined}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
@@ -1045,7 +1045,7 @@ export function StudyScore({
   course: GuitarCourse;
   startBar: number;
   count: number;
-  onSelectBar: (bar: number) => void;
+  onSelectBar?: (bar: number) => void;
 }) {
   const engraved = useMemo(
     () => ({

@@ -84,7 +84,7 @@ export function PathHome({ chooseCourse, open, page, navigate, imports, category
                 <path d="M3 4v16M8 4v16m5-16 5 16M15 4l5 16" />
               </svg>
               <span>
-                Practice library<small>Choose a phrase or loop</small>
+                Practice library<small>Play a whole phrase</small>
               </span>
             </button>
             <button onClick={() => open('import')}>

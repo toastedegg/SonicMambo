@@ -515,3 +515,58 @@ test('half-step approach keeps its pick attack, and the bent destination must so
   assert.equal(play(true).kind, 'clear');
   assert.equal(play(false).kind, 'pitch');
 });
+
+test('whole-phrase practice alternates both bars with a timed answer and never scores a review', () => {
+  let tick = () => {};
+  Object.assign(globalThis, {
+    window: {
+      setInterval(fn: () => void) {
+        tick = fn;
+        return 1;
+      },
+      clearInterval() {
+        tick = () => {};
+      },
+    },
+  });
+  const lower = openGuitarScore(read('src/data/lead.musicxml')).read(2);
+  const course = linkPhrases([solo, lower], 'pair', 'Exchange');
+  let clock = 0;
+  const played: { hit: Hit; at: number }[] = [];
+  const phases = new Set<string>();
+  const band = {
+    get clock() {
+      return clock;
+    },
+    get audibleTime() {
+      return clock;
+    },
+    stop() {},
+    play(hit: Hit, at: number) {
+      played.push({ hit, at });
+    },
+  };
+  const player = new EarSession(band as never, {
+    course,
+    first: 1,
+    last: 2,
+    mode: 'practice',
+    round: 0,
+    find: false,
+    input: false,
+    latency: 0,
+    settings: () => ({ bpm: course.tempoBpm, mix: initialMix('hard-rock') }),
+    show: (v) => phases.add(v.phase),
+    result: () => assert.fail('A play-along cannot award course progress'),
+  });
+  player.startPlaying();
+  const start = 0.11,
+    seconds = 60 / course.tempoBpm;
+  for (; clock < start + 16 * seconds + 0.02; clock += 0.01) tick();
+  player.stop();
+  assert.deepEqual([...phases], ['call', 'answer']);
+  const lead = played.filter((e) => e.hit.channel === 'lead');
+  assert.equal(lead.length, course.notes.length + 1);
+  assert(Math.abs(lead.at(-1)!.at - start - 16 * seconds) < 1e-6);
+  assert(played.some(({ hit, at }) => hit.key === 36 && Math.abs(at - start - 8 * seconds) < 1e-6));
+});
