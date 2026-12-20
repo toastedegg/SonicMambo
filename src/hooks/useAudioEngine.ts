@@ -455,10 +455,12 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
   );
 
   const stop = useCallback(() => {
-    if (isListeningRef.current && routeRef.current !== 'mic' && asioBridgeClient.isAsioActive()) {
-      asioBridgeClient.sendAmpSettings({ ...ampSettingsRef.current, enabled: false });
-    }
+    const wasMonitoring = isListeningRef.current && routeRef.current !== 'mic' && asioBridgeClient.isAsioActive();
     isListeningRef.current = false;
+    if (wasMonitoring) {
+      asioBridgeClient.sendAmpSettings({ ...ampSettingsRef.current, enabled: false });
+      asioBridgeClient.disconnect();
+    }
     startingPromiseRef.current = null;
 
     if (watchdogTimerRef.current) {
@@ -561,6 +563,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     }
     if (route !== routeRef.current) interfaceInitialized.current = false;
     routeRef.current = route;
+    if (route === 'mic') asioBridgeClient.disconnect();
     setRoute(route);
   }, [stop]);
 
@@ -570,10 +573,8 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
         await asioBridgeClient.probeAndConnect();
         if (routeRef.current !== 'interface') return;
         if (!asioBridgeClient.isAsioActive()) {
-          setState((s) => ({
-            ...s,
-            error: 'Start the desktop bridge and select an ASIO driver, or choose Open Mic.',
-          }));
+          // Sound check and Guitar setup explain the precise discovery or pairing state.
+          setState((s) => ({ ...s, error: null }));
           return;
         }
       }
@@ -1013,14 +1014,14 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
     };
   }, []);
 
-  // Subscribe to Localhost Native ASIO Bridge (auto-discovers ws://127.0.0.1:17420)
+  // Discovery waits for an interface request. Open Mic never probes localhost.
   useEffect(() => {
-    asioBridgeClient.startAutoDiscovery();
-
     const unsubStatus = asioBridgeClient.subscribeStatus((st) => {
       setAsioStatus((prev) => {
         if (
           prev.bridgeReachable === st.bridgeReachable &&
+          prev.pairingRequired === st.pairingRequired &&
+          prev.needsUpdate === st.needsUpdate &&
           prev.asioConnected === st.asioConnected &&
           prev.driverName === st.driverName &&
           prev.bufferSize === st.bufferSize &&
@@ -1034,6 +1035,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}): UseAudioEng
 
       // Discovering an interface should not silently enable assessment in Spectra.
       if (routeRef.current === 'mic') return;
+      if (!st.asioConnected) interfaceInitialized.current = false;
       if (!st.asioConnected && isListeningRef.current && !audioContextRef.current) {
         stop();
       }

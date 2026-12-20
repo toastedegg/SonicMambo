@@ -12,6 +12,7 @@ public sealed class BridgeWebSocketServer : IDisposable
 {
     private const string WsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
+    private readonly BridgeAccess _access = new();
     private readonly int _port;
     private readonly AsioHost _asio;
     private readonly RealTimeAudioCore _core;
@@ -43,7 +44,7 @@ public sealed class BridgeWebSocketServer : IDisposable
     public void Start()
     {
         _listener = new TcpListener(IPAddress.Loopback, _port);
-        _listener.Server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+        _listener.ExclusiveAddressUse = true;
         _listener.Start();
         _ = Task.Run(() => AcceptLoopAsync(_cts.Token));
     }
@@ -107,7 +108,7 @@ public sealed class BridgeWebSocketServer : IDisposable
     {
         var payload = new
         {
-            type = "status",
+            type = "status", protocol = 2, pairingRequired = false,
             asioConnected = _asio.IsRunning,
             driverName = _asio.DriverName,
             availableDrivers = _drivers.Select(d => d.Name).ToArray(),
@@ -129,7 +130,7 @@ public sealed class BridgeWebSocketServer : IDisposable
             {
                 var tcp = await _listener.AcceptTcpClientAsync(ct);
                 tcp.NoDelay = true; // Sub-0.2ms loopback delivery!
-                _ = Task.Run(() => HandleClientAsync(tcp, ct), ct);
+                _ = HandleClientAsync(tcp, ct);
             }
             catch (OperationCanceledException)
             {
@@ -144,25 +145,32 @@ public sealed class BridgeWebSocketServer : IDisposable
 
     private async Task HandleClientAsync(TcpClient tcp, CancellationToken ct)
     {
-        using (tcp)
+        using var connection = tcp;
+        try
         {
             var stream = tcp.GetStream();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
             var headerBuf = new byte[4096];
             int totalRead = 0;
 
             while (totalRead < headerBuf.Length)
             {
-                int r = await stream.ReadAsync(headerBuf.AsMemory(totalRead, headerBuf.Length - totalRead), ct);
+                int r = await stream.ReadAsync(headerBuf.AsMemory(totalRead, headerBuf.Length - totalRead), timeout.Token);
                 if (r <= 0) return;
                 totalRead += r;
                 var textSoFar = Encoding.ASCII.GetString(headerBuf, 0, totalRead);
-                if (textSoFar.Contains("\r\n\r\n", StringComparison.Ordinal))
+                int end = textSoFar.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                if (end >= 0)
                 {
-                    await ProcessHttpHandshakeAsync(stream, textSoFar, ct);
+                    await ProcessHttpHandshakeAsync(stream, textSoFar[..end], ct);
                     return;
                 }
             }
         }
+        catch (OperationCanceledException) { }
+        catch (IOException) { }
+        catch (SocketException) { }
     }
 
     private async Task ProcessHttpHandshakeAsync(NetworkStream stream, string reqText, CancellationToken ct)
@@ -170,50 +178,51 @@ public sealed class BridgeWebSocketServer : IDisposable
         var lines = reqText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         if (lines.Length == 0) return;
 
-        // Handle CORS / Private Network Access preflight
-        if (lines[0].StartsWith("OPTIONS ", StringComparison.OrdinalIgnoreCase))
+        async Task Reply(string status, string headers = "", string body = "")
         {
-            var preflight =
-                "HTTP/1.1 204 No Content\r\n" +
-                "Access-Control-Allow-Origin: *\r\n" +
-                "Access-Control-Allow-Methods: GET, OPTIONS\r\n" +
-                "Access-Control-Allow-Headers: *\r\n" +
-                "Access-Control-Allow-Private-Network: true\r\n" +
-                "Connection: close\r\n\r\n";
-            await stream.WriteAsync(Encoding.ASCII.GetBytes(preflight), ct);
+            var response = $"HTTP/1.1 {status}\r\n{headers}Cache-Control: no-store\r\n" +
+                $"Content-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(response), ct);
+        }
+
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in lines.Skip(1))
+        {
+            int colon = line.IndexOf(':');
+            if (colon < 1 || !fields.TryAdd(line[..colon].Trim(), line[(colon + 1)..].Trim()))
+            {
+                await Reply("400 Bad Request");
+                return;
+            }
+        }
+        if (fields.GetValueOrDefault("Host") != $"127.0.0.1:{_port}" ||
+            !fields.TryGetValue("Origin", out var origin) || !BridgeAccess.Allows(origin))
+        {
+            await Reply("403 Forbidden");
             return;
         }
 
-        string? wsKey = null;
-        string? origin = null;
-        bool duplicateOrigin = false;
-        foreach (var line in lines)
+        var cors = $"Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n" +
+            "Access-Control-Allow-Private-Network: true\r\n";
+        if (lines[0] is "OPTIONS /status HTTP/1.1" or "OPTIONS / HTTP/1.1")
         {
-            if (line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase))
-            {
-                wsKey = line["Sec-WebSocket-Key:".Length..].Trim();
-            }
-            else if (line.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase))
-            {
-                if (origin != null) duplicateOrigin = true;
-                origin = line["Origin:".Length..].Trim();
-            }
+            await Reply("204 No Content", cors + "Access-Control-Allow-Methods: GET\r\n");
+            return;
         }
-
-        // Plain HTTP /status check
-        if (wsKey == null)
+        if (lines[0] == "GET /status HTTP/1.1")
         {
-            var body = BuildStatusJson();
-            var bodyBytes = Encoding.UTF8.GetBytes(body);
-            var httpResp =
-                "HTTP/1.1 200 OK\r\n" +
-                "Content-Type: application/json\r\n" +
-                "Access-Control-Allow-Origin: *\r\n" +
-                "Access-Control-Allow-Private-Network: true\r\n" +
-                $"Content-Length: {bodyBytes.Length}\r\n" +
-                "Connection: close\r\n\r\n";
-            await stream.WriteAsync(Encoding.ASCII.GetBytes(httpResp), ct);
-            await stream.WriteAsync(bodyBytes, ct);
+            _access.RequestCode(origin);
+            await Reply("200 OK", cors + "Content-Type: application/json\r\n",
+                """{"type":"status","protocol":2,"pairingRequired":true}""");
+            return;
+        }
+        if (lines[0] != "GET / HTTP/1.1" ||
+            !string.Equals(fields.GetValueOrDefault("Upgrade"), "websocket", StringComparison.OrdinalIgnoreCase) ||
+            fields.GetValueOrDefault("Sec-WebSocket-Version") != "13" ||
+            !fields.TryGetValue("Sec-WebSocket-Key", out var wsKey) ||
+            !Convert.TryFromBase64String(wsKey, new byte[16], out int size) || size != 16)
+        {
+            await Reply("400 Bad Request");
             return;
         }
 
@@ -224,13 +233,12 @@ public sealed class BridgeWebSocketServer : IDisposable
             "HTTP/1.1 101 Switching Protocols\r\n" +
             "Upgrade: websocket\r\n" +
             "Connection: Upgrade\r\n" +
-            "Access-Control-Allow-Origin: *\r\n" +
-            "Access-Control-Allow-Private-Network: true\r\n" +
+            cors +
             $"Sec-WebSocket-Accept: {acceptKey}\r\n\r\n";
 
         await stream.WriteAsync(Encoding.ASCII.GetBytes(upgradeResp), ct);
 
-        bool allowScope = !duplicateOrigin && IsLoopbackHttpOrigin(origin);
+        bool allowScope = BridgeAccess.IsDevelopmentOrigin(origin);
 
         using var ws = WebSocket.CreateFromStream(stream, isServer: true, subProtocol: null, keepAliveInterval: TimeSpan.FromSeconds(25));
         var id = Guid.NewGuid();
@@ -238,6 +246,24 @@ public sealed class BridgeWebSocketServer : IDisposable
 
         try
         {
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                var first = new byte[256];
+                var message = await ws.ReceiveAsync(first, timeout.Token);
+                if (message.MessageType != WebSocketMessageType.Text || !message.EndOfMessage) return;
+                var error = _access.Pair(origin, first.AsMemory(0, message.Count));
+                if (error != null)
+                {
+                    var denied = JsonSerializer.SerializeToUtf8Bytes(new {
+                        type = "status", protocol = 2, pairingRequired = true, error
+                    });
+                    await ws.SendAsync(denied, WebSocketMessageType.Text, true, timeout.Token);
+                    await ws.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, "Pairing required", timeout.Token);
+                    return;
+                }
+            }
+
             var statusBytes = Encoding.UTF8.GetBytes(BuildStatusJson());
             await ws.SendAsync(statusBytes, WebSocketMessageType.Text, true, ct);
             _clients[id] = (ws, gate);
@@ -246,7 +272,7 @@ public sealed class BridgeWebSocketServer : IDisposable
             while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
             {
                 var res = await ws.ReceiveAsync(recvBuf, ct);
-                if (res.MessageType == WebSocketMessageType.Close) break;
+                if (!res.EndOfMessage || res.MessageType == WebSocketMessageType.Close) break;
                 if (res.MessageType == WebSocketMessageType.Text && res.Count > 0)
                 {
                     var msgStr = Encoding.UTF8.GetString(recvBuf, 0, res.Count);
@@ -265,25 +291,6 @@ public sealed class BridgeWebSocketServer : IDisposable
         }
     }
 
-    private static bool IsLoopbackHttpOrigin(string? origin)
-    {
-        if (string.IsNullOrWhiteSpace(origin)) return false;
-        if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
-        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
-        if (!string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment)) return false;
-        if (!origin.StartsWith(uri.Scheme + "://", StringComparison.OrdinalIgnoreCase)) return false;
-        int authorityStart = uri.Scheme.Length + 3;
-        if (origin.Length <= authorityStart || origin.IndexOfAny(['/', '\\'], authorityStart) >= 0) return false;
-
-        var host = uri.HostNameType == UriHostNameType.IPv6
-            ? uri.Host.Trim('[', ']')
-            : uri.Host;
-        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
-        return uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6
-            && IPAddress.TryParse(host, out var ip)
-            && IPAddress.IsLoopback(ip);
-    }
-
     private async Task HandleCommandJsonAsync(string json, Guid clientId, bool allowScope)
     {
         try
@@ -297,8 +304,8 @@ public sealed class BridgeWebSocketServer : IDisposable
             {
                 case "outputs":
                 {
-                    // Send names only to the local page which requested them.
-                    if (!allowScope || !_clients.TryGetValue(clientId, out var client)) break;
+                    // Only the paired requester receives device names.
+                    if (!_clients.TryGetValue(clientId, out var client)) break;
                     string? error = null;
                     string[] devices = [];
                     try

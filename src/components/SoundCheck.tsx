@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GuitarConfirm } from './InputPulse';
-import { WindowsDownload } from './InputRoute';
+import { BridgeHelp, BridgeInstructions } from './BridgeHelp';
+import { asioBridgeClient } from '../audio/asioBridgeClient';
 import { WebOutput, WindowsOutput } from './Outputs';
 import { InterfaceIcon, MicIcon } from './SignalChainDiagram';
 import { GuitarCheck } from '../audio/guitarCheck';
@@ -92,6 +93,7 @@ export function SoundCheck({ actions, setup }: { actions: CheckActions; setup: (
   const screen = connected && !connecting ? page : 'input';
   const mic = choice === 'mic';
   const offline = attempted && !connecting && !connected;
+  const recovery = offline && choice === 'interface';
   const index = screen === 'input' ? 1 : screen === 'output' || mic ? 2 : 3;
   useEffect(() => {
     title.current?.focus();
@@ -111,16 +113,28 @@ export function SoundCheck({ actions, setup }: { actions: CheckActions; setup: (
           <i key={i} data-active={i < index} />
         ))}
       </div>
-      <h2 ref={title} tabIndex={-1}>
-        {screen === 'input'
-          ? 'How are you playing?'
-          : screen === 'output'
-            ? 'Where should the lesson play?'
-            : mic
-              ? 'Can we hear your guitar?'
-              : 'Can you hear your guitar?'}
-      </h2>
-      {screen === 'input' && (
+      {recovery ? (
+        <BridgeHelp
+          status={audio.asioStatus}
+          retry={() => connect('interface')}
+          setup={setup}
+          back={() => {
+            setAttempted(false);
+            show('input');
+          }}
+        />
+      ) : (
+        <h2 ref={title} tabIndex={-1}>
+          {screen === 'input'
+            ? 'How are you playing?'
+            : screen === 'output'
+              ? 'Where should the lesson play?'
+              : mic
+                ? 'Can we hear your guitar?'
+                : 'Can you hear your guitar?'}
+        </h2>
+      )}
+      {screen === 'input' && !recovery && (
         <>
           <div className="input-cards" role="radiogroup" aria-label="Input method">
             {methods.map(({ id, title, hint, Icon }) => (
@@ -148,18 +162,7 @@ export function SoundCheck({ actions, setup }: { actions: CheckActions; setup: (
           </div>
           {offline && (
             <div className="check-issue" role="alert">
-              {mic ? (
-                failure || audio.error || 'Allow microphone access and try again.'
-              ) : (
-                <>
-                  {audio.asioStatus.bridgeReachable ? (
-                    'Choose a driver in Guitar setup.'
-                  ) : (
-                    <WindowsDownload />
-                  )}
-                  <button onClick={setup}>Guitar setup ↗</button>
-                </>
-              )}
+              {failure || audio.error || 'Allow microphone access and try again.'}
             </div>
           )}
           <div className="check-actions">
@@ -168,13 +171,15 @@ export function SoundCheck({ actions, setup }: { actions: CheckActions; setup: (
               disabled={!choice || connecting}
               onClick={() => choice && void connect(choice)}
             >
-              {connecting ? 'Connecting…' : offline ? 'Try again' : 'Continue'}
+              {connecting ? (mic ? 'Connecting…' : 'Checking bridge…') : offline ? 'Try again' : 'Continue'}
             </button>
           </div>
         </>
       )}
       {screen === 'output' && <PlaybackCheck back={() => show('input')} next={() => show('guitar')} />}
-      {screen === 'guitar' && <GuitarSignal actions={actions} back={() => show(mic ? 'input' : 'output')} />}
+      {screen === 'guitar' && (
+        <GuitarSignal actions={actions} setup={setup} back={() => show(mic ? 'input' : 'output')} />
+      )}
     </section>
   );
 }
@@ -252,23 +257,49 @@ function PlaybackCheck({ back, next }: { back: () => void; next: () => void }) {
   );
 }
 
-function GuitarSignal({ actions, back }: { actions: CheckActions; back: () => void }) {
+function GuitarSignal({
+  actions,
+  back,
+  setup,
+}: {
+  actions: CheckActions;
+  back: () => void;
+  setup: () => void;
+}) {
   const { subscribeFrames, rmsThreshold, inputRoute, ampSettings, selectedDeviceId, channelSelection } =
     useAudioEngineControl();
   const mirrored = inputRoute === 'interface' && ampSettings.enabled;
   const [switching, setSwitching] = useState(mirrored);
   const [detected, setDetected] = useState(false);
+  const [hint, setHint] = useState<'stalled' | 'quiet' | 'pitch' | null>(null);
   const meter = useRef<HTMLMeterElement>(null);
   useEffect(() => {
     setDetected(false);
+    setHint(null);
     if (meter.current) meter.current.value = 0;
     if (switching) return;
     const check = new GuitarCheck();
-    return subscribeFrames((frame) => {
+    let lastFrame = performance.now();
+    let lastSound = -Infinity;
+    const off = subscribeFrames((frame) => {
+      lastFrame = performance.now();
+      if (frame.rms > rmsThreshold) lastSound = lastFrame;
       if (meter.current) meter.current.value = Math.min(1, Math.sqrt(frame.rms * 6));
       if (check.push(frame, rmsThreshold)) setDetected(true);
     });
-  }, [subscribeFrames, rmsThreshold, selectedDeviceId, channelSelection, switching]);
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      if (inputRoute === 'interface' && now - lastFrame >= 5000) {
+        check.reset();
+        setDetected(false);
+        setHint('stalled');
+      } else setHint(now - lastSound < 5000 ? 'pitch' : 'quiet');
+    }, 5500);
+    return () => {
+      window.clearInterval(timer);
+      off();
+    };
+  }, [subscribeFrames, rmsThreshold, selectedDeviceId, channelSelection, switching, inputRoute]);
 
   return (
     <>
@@ -280,8 +311,39 @@ function GuitarSignal({ actions, back }: { actions: CheckActions; back: () => vo
       {mirrored && <WindowsOutput onRouting={setSwitching} />}
       <div className="pluck" data-ready={detected}>
         <meter ref={meter} aria-label="Guitar input level" min={0} max={1} value={0} />
-        <span role="status">{switching ? 'Connecting…' : detected ? '✓ Guitar heard' : 'Listening…'}</span>
+        <span role="status">
+          {switching
+            ? 'Connecting…'
+            : detected
+              ? '✓ Guitar heard'
+              : hint
+                ? 'No clear note yet'
+                : 'Listening…'}
+        </span>
       </div>
+      {!detected && !switching && hint && (
+        <div className="check-issue" role="status">
+          {hint === 'stalled' ? (
+            <>
+              The bridge stopped sending audio. Restart it and reconnect.
+              <button onClick={() => asioBridgeClient.disconnect()}>Reconnect bridge</button>
+              <details>
+                <summary>Restart instructions</summary>
+                <BridgeInstructions />
+              </details>
+            </>
+          ) : (
+            <>
+              {hint === 'pitch'
+                ? 'Play one open string and let it ring. Mute the other strings.'
+                : inputRoute === 'mic'
+                  ? 'Move closer to the microphone and play one open string.'
+                  : 'Check your cable, select the instrument input and turn up the gain. Then pluck one string.'}
+              <button onClick={setup}>Check input in Guitar setup ↗</button>
+            </>
+          )}
+        </div>
+      )}
       <div className="check-actions">
         <button onClick={back}>Back</button>
         <button className="sp-primary" disabled={!detected || switching} onClick={actions.start}>
