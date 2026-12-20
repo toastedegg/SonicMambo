@@ -79,3 +79,15 @@ The timed hard-rock answer in [arrangement.ts](../../src/audio/arrangement.ts) p
 - Listen in stereo and mono, first with the lead muted, then under the melody. Check the kick against bass, space before the fill, repeated attacks, chord changes, the loop seam and the first beat after count-in.
 - Render separate drums, bass and rhythm stems from one time origin. Preserve a tail and store exact beat length separately. Trim any plugin delay and verify the decoded beat-one location after web encoding. Keep the learner's input and scoring clock independent.
 - For fixed-tempo authored courses, cache stems by score, arrangement and preset version. Fetch only the current island, preserve independent mixer controls and use the live sampler for newly imported material. Compare on headphones and a small speaker before switching live playback.
+
+## Build the lesson audio
+
+The Take 7 pack in `public/band/take-7` contains three lossless parts per full phrase, plus a set for each separate call and answer in Lead Exchange. The underlying sample libraries are only needed to regenerate these files. The app download contains no workstation plugins or raw instrument libraries.
+
+```sh
+node tools/drums/pack.mjs --guitars "path/to/BlackAndGreen" --bass "path/to/BlackAndBlue" --out reports/take-7-candidate
+```
+
+Run from the repository root and choose a new output folder. The command reads the built-in course and uses the same `--live-kit`, `--backing`, guitar and bass options as the audition. Intermediate MIDI and arrangement files stay in a fresh directory under `reports`. Each stereo file starts on the same beat and retains its own tail. The rhythm section shares linear room reflections, so summing the three files at unity reproduces the reference to within two 16-bit sample units. The packer checks this before release. The lesson clock determines the repeat point.
+
+When changing the score or drums, regenerate the whole pack, listen to the result, replace the files together and check the [credits](../../public/band/LICENSE.txt). Version the asset folder for a new release. The directory contains audio for the authored phrases only. A local song recording is never an input.
