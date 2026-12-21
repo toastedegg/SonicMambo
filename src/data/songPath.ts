@@ -4,12 +4,22 @@ import type { GuitarCourse } from './guitarCourses';
 import { lessonIslands } from './lessonIslands';
 import { linkPhrases } from './linkPhrases';
 import { readCourseProgress } from '../utils/courseProgress';
+import scaleData from './bluesScale.json';
+import scaleXml from './bluesScale.musicxml?raw';
+import phrasingData from './bluesPhrasing.json';
+import phrasingXml from './bluesPhrasing.musicxml?raw';
+import { recordingId } from './recordingId';
 import score from './lead.musicxml?raw';
 import data from './song.json';
 import artworkFiles from '../../art/islands.json';
 
 const artworkById = new Map(Object.entries(artworkFiles));
 export const standardBook = parseSongBook(JSON.stringify({ ...data, xml: score }));
+export const builtins = [
+  standardBook,
+  parseSongBook(JSON.stringify({ ...scaleData, xml: scaleXml })),
+  parseSongBook(JSON.stringify({ ...phrasingData, xml: phrasingXml })),
+];
 const slot = 'sonicmambo:active-book:v1';
 // Clip indexes in recordingDeck, in the order of the source MusicXML parts.
 const references = [3, 2, 4, 0, 1, 10, 9];
@@ -51,11 +61,11 @@ export function buildPath(book: SongBook) {
       // Only the bundled score can opt into prepared backing. A user can
       // import a different score with identical names or island IDs.
       const separate = lesson === 'notes' && parts.length > 1 && typeof position === 'number';
-      const backingId = separate ? island.id + '-' + island.parts[position] : island.id;
+      const backingId = recordingId(book.id, island.id, separate ? island.parts[position] : undefined);
       return {
         reference,
         id: ['island', book.id, island.id, lesson, position].join(':'),
-        course: book === standardBook ? { ...course, backingId } : course,
+        course: builtins.includes(book) ? { ...course, backingId } : course,
         lesson,
         index,
         name,

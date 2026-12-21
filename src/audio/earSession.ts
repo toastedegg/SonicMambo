@@ -56,13 +56,18 @@ export interface SessionOptions {
   input: boolean;
   latency: number;
   settings: () => { mix: BandMix; bpm: number };
-  backing?: { play: (when: number, mix: BandMix) => void; update: (mix: BandMix) => void };
+  backing?: {
+    hasBand?: boolean;
+    play: (when: number, mix: BandMix) => void;
+    playLead?: (when: number, mix: BandMix) => void;
+    update: (mix: BandMix) => void;
+  };
   show: (view: View) => void;
   result: (p: Phrase, r: Review, bpm: number, complete: boolean, clearedStage?: number) => void;
 }
 
 function sameMix(a: BandMix, b: BandMix) {
-  return a.drums === b.drums && a.bass === b.bass && a.rhythm === b.rhythm;
+  return a.lead === b.lead && a.drums === b.drums && a.bass === b.bass && a.rhythm === b.rhythm;
 }
 
 function cue(at: number, key: number, length = 0.56, level = 0.7): Hit {
@@ -151,8 +156,21 @@ export class EarSession {
       mode === 'demo'
         ? p.beats
         : this.question + p.beats + (mode === 'backing' || mode === 'practice' ? 0 : 4);
+    const fullPassage =
+      !!this.opts.backing &&
+      bpm === course.tempoBpm &&
+      course.beatsPerBar === 4 &&
+      p.first === 1 &&
+      p.last === course.totalBars &&
+      p.offset === 0 &&
+      p.beats === course.totalBars * 4;
+    const preparedGroove =
+      (course.defaultGroove === 'hard-rock' || course.defaultGroove === 'blues-shuffle') &&
+      mix.groove === course.defaultGroove;
+    const wholePass = fullPassage && this.opts.backing?.hasBand !== false && preparedGroove;
+    const playLead = fullPassage && !count ? this.opts.backing?.playLead : undefined;
     this.cursor = 0;
-    this.pending = count ? [] : leadLine(p.notes, p.offset, p.beats, mix.tone);
+    this.pending = count || playLead ? [] : leadLine(p.notes, p.offset, p.beats, mix.tone);
     if (count && p.step === 'cue') {
       this.pending.push(cue(0, noteLabelToMidi(p.notes[0].label)!, 0.8));
     }
@@ -178,22 +196,12 @@ export class EarSession {
       this.pending.push(...handoff(this.question - 1, count));
     }
     const drums = drumPhrase(p.notes, p.offset, p.beats, course.drums);
-    const wholePass =
-      !!this.opts.backing &&
-      (mode === 'repeat' || mode === 'demo' || mode === 'practice') &&
-      bpm === course.tempoBpm &&
-      course.defaultGroove === 'hard-rock' &&
-      mix.groove === 'hard-rock' &&
-      course.beatsPerBar === 4 &&
-      p.first === 1 &&
-      p.last === course.totalBars &&
-      p.offset === 0 &&
-      p.beats === course.totalBars * 4;
-    const backingCall = wholePass && !count && !this.timed;
+    const backingCall = wholePass && !count;
     const backingAnswer = wholePass && !this.hunting && mode !== 'demo';
     if (this.opts.backing) this.lastMix = { ...mix };
     if (backingCall) this.opts.backing!.play(time, mix);
     if (backingAnswer) this.opts.backing!.play(time + this.question * this.sec, mix);
+    playLead?.(time, mix);
     const total = this.hunting ? p.beats : this.beats;
     for (let i = 0; i < total; i++) {
       const local = i < this.question ? i : (i - this.question) % p.beats;

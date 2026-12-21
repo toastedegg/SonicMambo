@@ -24,9 +24,9 @@ Use `--book path/to/course.json` to supply another exported course. `--backing` 
 
 `--midi-only` skips audio rendering. A MIDI file records notes and timing. The instrument playing those notes determines the final timbre. The preview uses Sonic Mambo's recordings, with a separate take for each side of the rhythm guitar and a short stagger for each string. The guitar MIDI describes one performance. To reproduce the stereo effect in a DAW, assign independent takes or a double-tracking patch to that part.
 
-The built-in song uses the Take 7 pack in Notes, Groove, Performance and whole-phrase practice. Each exercise loads only its own three parts. The mixer starts at the reference balance. In Notes, the band plays under the example and leaves the answer untimed. Timed exercises keep the four stick clicks before beat one. Whole-phrase practice has backing on both passes. The web player fades long cymbals after the musical boundary to keep the next entry clear.
+The built-in song, scale and technique courses use the Take 7 pack. Each exercise loads its own drums, bass and rhythm guitar. Listen also loads two tones of the same solo. The player selects one at the beginning of each call. Changing the lead fader affects a ringing note immediately. The mixer starts at the reference balance. In Notes, the band plays under the example and leaves the answer untimed. Timed exercises keep the four stick clicks before beat one. Whole-phrase practice has backing on both passes. The web player fades long cymbals after the musical boundary to keep the next entry clear.
 
-The offline audition excludes the browser's bus compressor, input monitoring, scoring and count-in. Other books, imports, changed tempos or grooves, and unavailable packs use the existing recorded sample player.
+The offline audition excludes the browser's bus compressor, input monitoring, scoring and count-in. Imports, individual hints, bar slices and changed tempos use the real-time sampler. Changing the groove replaces only the accompaniment. If a backing file is unavailable, the sampler plays all three backing parts and the prepared lead still plays. A missing Listen performance prompts a retry.
 
 ## Two-guitar audition
 
@@ -84,12 +84,17 @@ The timed hard-rock answer in [arrangement.ts](../../src/audio/arrangement.ts) p
 
 ## Build the lesson audio
 
-The Take 7 pack in `public/band/take-7` contains three lossless parts per full phrase, plus a set for each separate call and answer in Lead Exchange. The underlying sample libraries are only needed to regenerate these files. The app download contains no workstation plugins or raw instrument libraries.
+The Take 7 pack in `public/band/take-7` contains five stereo FLAC files per exercise. The song has eight exercises across six sections, including the separate parts of Lead Exchange. The scale adds one exercise and the technique course adds three. Only bundled books are eligible. The [recording IDs](../../src/data/recordingId.ts) keep the song URLs stable and distinguish each book’s call and answer. The underlying sample libraries are only needed to regenerate these files. The app download contains no workstation plugins or raw instrument libraries.
 
 ```sh
 node tools/drums/pack.mjs --guitars "path/to/BlackAndGreen" --bass "path/to/BlackAndBlue" --out reports/take-7-candidate
+node tools/drums/packListen.mjs --guitars "path/to/BlackAndGreen" --bass "path/to/BlackAndBlue" --out reports/listen-candidate
 ```
 
-Run from the repository root and choose a new output folder. The command reads the built-in course and uses the same `--live-kit`, `--backing`, guitar and bass options as the audition. Intermediate MIDI and arrangement files stay in a fresh directory under `reports`. Each stereo file starts on the same beat and retains its own tail. The rhythm section shares linear room reflections, so summing the three files at unity reproduces the reference to within two 16-bit sample units. The packer checks this before release. The lesson clock determines the repeat point.
+Run both commands from the repository root with a new folder for each. The first produces the 24 song backing files. It reads the built-in course and uses the same `--live-kit`, `--backing`, guitar and bass options as the audition. Intermediate MIDI and arrangement files stay in a fresh directory under `reports`. Each stereo file starts on the same beat and retains its own tail. The rhythm section shares linear room reflections, so summing the three files at unity reproduces the reference to within two 16-bit sample units. The packer checks this before release. The lesson clock determines the repeat point.
+
+The second command produces the other 36 files, including all 24 lead parts and the 12 backing parts for the two blues studies. Keep the Green guitar's `ord`, `hammer` and `rel` sample folders. The [performance directions](lead.mjs) assign one articulation to each MusicXML note. High Run bends and releases on one attack. The renderer measures each take’s tuning before adding expressive pitch changes, then sends the whole phrase through [the amp and room](leadAmp.mjs). The [blues arrangement](bluesBand.mjs) uses a shuffle, walking bass and E minor seventh chord accents.
+
+Combine both folders in `public/band/take-7` and run `node --test checks/packedBand.test.ts`. The test checks the complete file list and durations. With ffmpeg-static installed, it also compares both decoded leads to the written pitches. Listen to the isolated guitar and to the band before publishing. Check that the opening bend releases without a second attack and that the melody drops out for the response.
 
 When changing the score or drums, regenerate the whole pack, listen to the result, replace the files together and check the [credits](../../public/band/LICENSE.txt). Version the asset folder for a new release. The directory contains audio for the authored phrases only. A local song recording is never an input.

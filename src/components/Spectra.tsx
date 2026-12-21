@@ -480,7 +480,8 @@ export function Spectra() {
     const sound = (band.current ??= new SampleBand());
     show({ ...ready(selection.first), phase: 'loading', round });
     try {
-      const backing = await sound.prepare(song);
+      const listen = selection.mode !== 'backing' && (!lesson || lesson.lesson === 'notes');
+      const backing = await sound.prepare(song, listen);
       if (id !== token.current) return;
       const player = new EarSession(sound, {
         backing,

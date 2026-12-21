@@ -1,16 +1,6 @@
-import { parseSongBook, type SongBook } from '../importers/songBook';
-import { standardBook } from './songPath';
-import scaleData from './bluesScale.json';
-import scaleXml from './bluesScale.musicxml?raw';
-import phrasingData from './bluesPhrasing.json';
-import phrasingXml from './bluesPhrasing.musicxml?raw';
+import type { SongBook } from '../importers/songBook';
+import { builtins, standardBook } from './songPath';
 import artwork from '../../art/islands.json';
-
-const builtins = [
-  standardBook,
-  parseSongBook(JSON.stringify({ ...scaleData, xml: scaleXml })),
-  parseSongBook(JSON.stringify({ ...phrasingData, xml: phrasingXml })),
-];
 
 const formats = {
   song: { kind: 'Song course', icon: artwork.figure },

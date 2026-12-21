@@ -18,6 +18,8 @@ An unlocked island offers **Start**, **Resume** at the next unfinished step, or 
 
 **Score** opens notation and TAB on request. The course grades single pitches and their timing. For a half-step bend, it checks the destination pitch. It cannot judge exact fingerings, bend shape or chords. **Library** plays a whole phrase at course tempo without grading. You can listen with input off. Space toggles playback outside controls, R replays and Escape pauses or closes a dialog.
 
+Each built-in exercise uses a [studio arrangement](tools/drums/BACKING_TRACKS.md#build-the-lesson-audio) at its authored tempo. Listen plays a continuous sampled guitar phrase in Clean or Overdrive. Your turn leaves out the lead. The current exercise loads about 0.75–1.9 MB of lossless audio for Listen. Timed responses need only the three backing parts.
+
 The sampled band plays in the browser, including when a desktop interface is connected. Sound settings control tone and instrument levels. Independent practice also offers groove and tempo changes. The [sample bank](public/band/LICENSE.txt) loads 64 primary recordings first and 84 alternate or dynamic takes afterward, about 4.8 MB in total. If a required sample fails to load, retry playback. Optional takes can use the original recording for that key.
 
 See [Editing Sonic Mambo](EDITING.md) for music, illustrations, scoring and tests, and the [roadmap](ROADMAP.md) for planned features.
