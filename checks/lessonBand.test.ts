@@ -107,3 +107,47 @@ test('a cancelled request cannot replace the next course or retain stale buffers
   assert.equal(await player.load(ctx, next), second);
   assert.equal(requests.mock.calls.length, 6);
 });
+
+test('moving from a timed answer to Listen adds only the solos and keeps lead gain independent', async (t) => {
+  const fetches = t.mock.method(globalThis, 'fetch', async () => new Response('audio'));
+  const player = new LessonBand();
+  const { ctx, sources, gains } = context();
+  const timed = await player.load(ctx, phrase);
+  assert(timed && !timed.solos);
+  const listen = await player.load(ctx, phrase, true);
+  assert(listen?.solos);
+  assert.equal(await player.load(ctx, phrase, true), listen);
+  assert.equal(fetches.mock.calls.length, 5);
+  const session = player.connect(ctx, {} as GainNode, listen);
+  const mix = initialMix('hard-rock');
+  session.play(10, mix);
+  session.playLead!(10, mix);
+  assert.deepEqual(
+    sources.map((s) => s.start),
+    [10, 10, 10, 10],
+  );
+  session.update({ ...mix, lead: 0 });
+  assert.deepEqual(gains, [1, 1, 1, 1, 1, 1, 0, 1]);
+  player.stop();
+  assert(sources.every((s) => s.stopped));
+});
+
+test('a missing backing part keeps the solo, a missing lead requests a retry', async (t) => {
+  const { ctx } = context();
+  const player = new LessonBand();
+  let missing = '-bass.';
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (url: string) => new Response('audio', { status: url.includes(missing) ? 404 : 200 }),
+  );
+  const result = await player.load(ctx, phrase, true);
+  assert(result?.solos);
+  const session = player.connect(ctx, {} as GainNode, result);
+  assert.equal(session.hasBand, false);
+  assert(session.playLead);
+  missing = '-lead-drive.';
+  await assert.rejects(player.load(ctx, phrase, true), /guitar performance.*retry/);
+  missing = '-nothing.';
+  assert((await player.load(ctx, phrase, true))?.solos);
+});

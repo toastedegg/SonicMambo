@@ -78,12 +78,13 @@ interface ScheduledHit {
   when: number;
 }
 
-function createHarness(course: GuitarCourse, bpm = course.tempoBpm, mix = makeMix()) {
+function createHarness(course: GuitarCourse, bpm = course.tempoBpm, mix = makeMix(), withPlayLead = false) {
   let clock = 10;
   let stops = 0;
   let tick: (() => void) | undefined;
   const played: ScheduledHit[] = [];
   const backingPlays: { when: number }[] = [];
+  const leadPlays: { when: number; mix: BandMix }[] = [];
   const backingUpdates: BandMix[] = [];
   const views: View[] = [];
   const sound = {
@@ -103,6 +104,7 @@ function createHarness(course: GuitarCourse, bpm = course.tempoBpm, mix = makeMi
   return {
     played,
     backingPlays,
+    leadPlays,
     backingUpdates,
     views,
     get stops() {
@@ -150,6 +152,13 @@ function createHarness(course: GuitarCourse, bpm = course.tempoBpm, mix = makeMi
           play(when) {
             backingPlays.push({ when });
           },
+          ...(withPlayLead
+            ? {
+                playLead(when: number, current: BandMix) {
+                  leadPlays.push({ when, mix: { ...current } });
+                },
+              }
+            : {}),
           update(current) {
             backingUpdates.push({ ...current });
           },
@@ -340,13 +349,12 @@ test('live mixer changes forward to backing.update in tick without spamming unch
   }
 });
 
-test('falls back to generated groove when backing is missing or bpm/style/range/mode is incompatible', () => {
+test('falls back to generated groove when backing is missing or bpm/style/range is incompatible', () => {
   const cases: Array<{ name: string; opts: Partial<SessionOptions>; bpm?: number; mix?: BandMix }> = [
     { name: 'no backing', opts: { mode: 'demo', backing: undefined } },
     { name: 'changed bpm', opts: { mode: 'demo' }, bpm: 100 },
     { name: 'non-hard-rock groove', opts: { mode: 'demo' }, mix: makeMix({ groove: 'blues-shuffle' }) },
     { name: 'partial bar range', opts: { mode: 'demo', first: 1, last: 1 } },
-    { name: 'free learn mode', opts: { mode: 'learn' } },
   ];
 
   for (const tc of cases) {
@@ -361,5 +369,113 @@ test('falls back to generated groove when backing is missing or bpm/style/range/
     } finally {
       cleanup();
     }
+  }
+});
+
+test('one solo per Listen, with no retriggered notes or melody on the response', () => {
+  const course = makeCourse();
+  const start = 10.11;
+  const sec = 60 / course.tempoBpm;
+  const beats = course.totalBars * course.beatsPerBar;
+  const cases: Array<{ run: Partial<SessionOptions>; parts: number; solo: boolean }> = [
+    { run: { mode: 'demo' }, parts: 1, solo: true },
+    { run: { mode: 'find' }, parts: 1, solo: true },
+    { run: { mode: 'repeat', lesson: 'notes' }, parts: 1, solo: true },
+    { run: { mode: 'repeat' }, parts: 2, solo: true },
+    { run: { mode: 'practice' }, parts: 2, solo: true },
+    { run: { mode: 'backing' }, parts: 1, solo: false },
+    { run: { mode: 'repeat', lesson: 'groove' }, parts: 1, solo: false },
+    { run: { mode: 'repeat', lesson: 'finale' }, parts: 1, solo: false },
+  ];
+  for (const { run, parts, solo } of cases) {
+    const label = run.lesson ?? run.mode;
+    const h = createHarness(course, course.tempoBpm, makeMix({ tone: 'clean' }), true);
+    const { cleanup } = h.run(run);
+    try {
+      h.advanceTo(start + (beats + 2) * sec);
+      assert.equal(h.leadPlays.length, solo ? 1 : 0, label);
+      assert.equal(h.backingPlays.length, parts, label);
+      assert.equal(h.played.filter((p) => p.hit.channel === 'lead').length, 0, label);
+      if (solo) {
+        approx(h.leadPlays[0].when, start, 'solo start');
+        assert.equal(h.leadPlays[0].mix.tone, 'clean');
+      }
+      if (run.mode === 'practice') {
+        const next = start + beats * 2 * sec;
+        h.setMix(makeMix({ tone: 'drive' }));
+        h.advanceTo(next + 0.15);
+        assert.equal(h.leadPlays.length, 2);
+        approx(h.leadPlays[1].when, next, 'next call');
+        assert.equal(h.leadPlays[1].mix.tone, 'drive');
+      }
+      if (run.lesson === 'notes') {
+        h.advanceTo(start + (beats + 8) * sec);
+        assert.equal(h.leadPlays.length, 1);
+        assert.equal(h.played.filter((p) => p.hit.channel === 'cue').length, 2);
+        assert.equal(h.views.at(-1)?.phase, 'find');
+      }
+    } finally {
+      cleanup();
+    }
+  }
+});
+
+test('only a changed tempo or slice needs a new solo, while changing grooves only replaces accompaniment', () => {
+  const cases: Array<{
+    original: BandMix['groove'];
+    groove: BandMix['groove'];
+    bpm?: number;
+    last?: number;
+    solo: boolean;
+    band: boolean;
+  }> = [
+    { original: 'hard-rock', groove: 'hard-rock', bpm: 100, solo: false, band: false },
+    { original: 'hard-rock', groove: 'hard-rock', last: 1, solo: false, band: false },
+    { original: 'hard-rock', groove: 'blues-shuffle', solo: true, band: false },
+    { original: 'blues-shuffle', groove: 'hard-rock', solo: true, band: false },
+    { original: 'blues-shuffle', groove: 'blues-shuffle', solo: true, band: true },
+    { original: 'country-train', groove: 'country-train', solo: true, band: false },
+  ];
+  for (const { original, groove, bpm, last, solo, band } of cases) {
+    const course = makeCourse({ defaultGroove: original });
+    const h = createHarness(course, bpm ?? course.tempoBpm, initialMix(groove), true);
+    const { cleanup } = h.run({ mode: 'demo', last: last ?? course.totalBars });
+    try {
+      h.advanceTo(11.9);
+      assert.equal(h.leadPlays.length, Number(solo));
+      assert.equal(h.backingPlays.length, Number(band));
+      assert.equal(
+        h.played.some((p) => p.hit.channel === 'lead'),
+        !solo,
+      );
+      assert.equal(h.played.some(isGrooveChannel), !band);
+    } finally {
+      cleanup();
+    }
+  }
+});
+
+test('lead gain changes trigger backing.update without spamming unchanged mixes', () => {
+  const course = makeCourse();
+  const h = createHarness(course, course.tempoBpm, makeMix(), true);
+  const { cleanup } = h.run({ mode: 'practice' });
+  try {
+    h.advanceTo(10.5);
+    assert.equal(h.backingUpdates.length, 0);
+
+    h.setMix(makeMix({ lead: 0.42 }));
+    h.advanceTo(10.6);
+    assert.equal(h.backingUpdates.length, 1);
+    assert.equal(h.backingUpdates[0].lead, 0.42);
+
+    h.advanceTo(10.7);
+    assert.equal(h.backingUpdates.length, 1);
+
+    h.getMix().lead = 0.65;
+    h.advanceTo(10.8);
+    assert.equal(h.backingUpdates.length, 2);
+    assert.equal(h.backingUpdates[1].lead, 0.65);
+  } finally {
+    cleanup();
   }
 });

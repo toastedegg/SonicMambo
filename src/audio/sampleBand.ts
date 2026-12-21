@@ -195,11 +195,11 @@ export class SampleBand {
     for (const v of this.data) sum += v * v;
     return Math.min(1, Math.sqrt(sum / this.data.length) * 6);
   }
-  async prepare(course?: GuitarCourse) {
+  async prepare(course?: GuitarCourse, listen = true) {
     const ctx = this.context;
     // Resume synchronously in the play gesture, even on the first cold load.
     const [parts] = await Promise.all([
-      this.backing.load(ctx, course),
+      this.backing.load(ctx, course, listen),
       ctx.resume(),
       registerOutput(ctx),
       bank.load(ctx),
@@ -218,7 +218,10 @@ export class SampleBand {
       this.tap.fftSize = 512;
       this.bus = ctx.createGain();
       this.bus.gain.value = 0.91;
-      this.bus.connect(comp).connect(this.tap).connect(ctx.destination);
+      // Leave headroom when a clean pick and a drum transient coincide.
+      const output = ctx.createGain();
+      output.gain.value = 0.84;
+      this.bus.connect(comp).connect(output).connect(this.tap).connect(ctx.destination);
       this.delay = ctx.createDelay(0.3);
       this.delay.delayTime.value = 0.083;
       const slap = ctx.createGain();
